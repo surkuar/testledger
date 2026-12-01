@@ -89,3 +89,24 @@ jobs:
           test -s reports/memo.html
           test -s reports/ledger.json
           test -s reports/summary.json
+
+  # The one check branch protection requires. It waits for every job above and
+  # fails unless all of them succeeded, so matrix changes never need a settings update.
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then
+              echo "::error::A required job finished with '$r'"
+              exit 1
+            fi
+          done
