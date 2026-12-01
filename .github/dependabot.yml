@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Actions used by the workflows and by the composite action.yml at the repo root.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
