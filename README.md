@@ -190,7 +190,7 @@ ruff check src tests
 ```
 
 ## Roadmap
-- [ ] GitLab CI and Azure DevOps ingesters
+- [x] GitLab CI and Azure DevOps ingesters
 - [x] Code-ownership join (CODEOWNERS) so the memo is grouped by team
 - [x] Quarter-over-quarter diff (`testledger diff q3.json q4.json`)
 - [x] Optional LLM narrative for the memo (opt-in, local or API)
