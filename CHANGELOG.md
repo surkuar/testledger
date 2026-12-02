@@ -2,6 +2,33 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
+## [0.2.0] — 2026-12-02
+
+### Changed — the numbers move
+Results from 0.1.0 and 0.2.0 are not comparable; re-run `analyze` before comparing with `testledger diff`.
+- Reruns are booked once: CI compute counts first attempts only, and a rerun's minutes are charged to the tests that failed and caused it, not to every test in the rerun job (#34).
+- Flakes are detected per CI job: runs of one commit in different matrix jobs (OS, Python version, …) are separate executions, not reruns of each other. `TestRun` has a new optional `job` field (#35).
+- A fix commit is worth `regression_value_usd` once, split evenly between the tests it credits; summary counts are distinct fix commits (#36).
+- A fix is credited to a failing test only if the test's next first-attempt run in the same job passes after it (#44).
+
+### Added
+- Ingesters: GitLab CI pipelines (#26), Azure DevOps Pipelines (#29), NUnit 3 XML (#25), Allure results (#24).
+- `testledger dashboard`: a self-contained, offline `dashboard.html` built from `ledger.json` (#32).
+- `testledger diff`: compare two saved `ledger.json` files (#8).
+- Memo grouped by team from CODEOWNERS (#30).
+- Optional AI-written narrative paragraph for the memo, off by default: `analyze --narrative` with Ollama, any OpenAI-compatible endpoint, or OpenAI (`pip install "testledger[narrative]"`); it is sent summary figures, the top write-offs and the assumptions, never test code or failure messages (#31).
+- Configurable `thresholds.fix_window_days` (#21), `sources.fix_commit_pattern` (#22) and `sources.test_path_patterns` (#23). Invalid settings are reported by name when the config loads.
+
+### Fixed
+- HTML memo escapes report data such as test ids and the org name (#33).
+- A report file matched by two globs is ingested once, not twice (#27).
+- Git `--since` uses the exact window start instead of a UTC date, which git read as local time (#28).
+- `testledger memo` no longer crashes on consoles that are not UTF-8 (#18).
+- mypy errors in the detector, JUnit and GitHub Actions ingesters and the report builder (#16).
+
+### CI
+- Required `CI OK` check; the composite action and the built wheel are tested on every PR; pip cache, coverage report, job timeouts; actions on Node 24 and Dependabot for action updates (#46, #48–#51).
+
 ## [0.1.0] — 2026-11-17
 
 ### Added

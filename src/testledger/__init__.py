@@ -8,4 +8,4 @@ executive-facing reports: a Balance Sheet, an Income Statement, a Write-off
 list and a one-page Quality Investment Memo.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

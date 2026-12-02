@@ -133,7 +133,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }           # full history for churn / fix detection
-      - uses: surkuar/testledger@v0.1.0
+      - uses: surkuar/testledger@v0.2.0
         with:
           config: testledger.yml
           reports: build/test-results      # or leave empty and configure sources.github

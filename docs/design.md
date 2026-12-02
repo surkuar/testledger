@@ -312,7 +312,7 @@ sequenceDiagram
   participant W as Workflow
   participant A as testledger action
   participant G as GitHub API
-  W->>A: uses: surkuar/testledger@v0.1.0
+  W->>A: uses: surkuar/testledger@v0.2.0
   A->>A: pip install . then testledger analyze
   A->>A: testledger pr-comment → pr-comment.md
   A->>W: $GITHUB_STEP_SUMMARY += memo.md
