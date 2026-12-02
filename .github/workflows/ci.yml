@@ -90,12 +90,53 @@ jobs:
           test -s reports/ledger.json
           test -s reports/summary.json
 
+  action:
+    name: Composite action
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Generate the demo estate
+        run: |
+          python examples/generate_demo.py demo-estate
+          # The action runs from the repo root, where git_repo "." would be this repository.
+          sed 's#^  git_repo: "."#  git_repo: "demo-estate"#' demo-estate/testledger.yml > action-test.yml
+          grep -q 'git_repo: "demo-estate"' action-test.yml
+
+      - name: Run the action from this checkout
+        id: ledger
+        uses: ./
+        with:
+          config: action-test.yml
+          reports: demo-estate
+          mutation-report: demo-estate/mutation.json
+          out: action-out
+          comment-on-pr: "false"
+
+      - name: Check the action's outputs and files
+        env:
+          NET_USD: ${{ steps.ledger.outputs.net-usd }}
+          SUMMARY_PATH: ${{ steps.ledger.outputs.summary-path }}
+        run: |
+          echo "net-usd=$NET_USD summary-path=$SUMMARY_PATH"
+          python -c "import os; float(os.environ['NET_USD'])"
+          test "$SUMMARY_PATH" = "action-out/summary.json"
+          test -s "$SUMMARY_PATH"
+          test -s action-out/memo.md
+          test -s action-out/pr-comment.md
+          grep -q '^### 📒 TestLedger' action-out/pr-comment.md
+
   # The one check branch protection requires. It waits for every job above and
   # fails unless all of them succeeded, so matrix changes never need a settings update.
   ci-ok:
     name: CI OK
     if: always()
-    needs: [lint, test]
+    needs: [lint, test, action]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
