@@ -48,6 +48,10 @@ Open issues have acceptance criteria and the files involved. Comment on one befo
 
 The issue list and the labels above are always current; this list may lag behind.
 
+## Releases
+
+Maintainers cut releases from `main` by tagging; the steps are in [RELEASING.md](RELEASING.md).
+
 ## Reporting a problem
 
 Open an issue with the command you ran, your `testledger.yml` (redact tokens), and the `summary.json` it produced.
