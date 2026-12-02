@@ -33,10 +33,18 @@ CI runs the same commands on Linux and Windows with Python 3.11–3.13 and on ma
 
 ## Good first contributions
 
-- A GitLab CI or Azure DevOps ingester (`src/testledger/ingest/`, returning `list[TestRun]`)
-- An Allure or NUnit result parser
-- `testledger diff` comparing two `ledger.json` files quarter over quarter
-- CODEOWNERS join so the memo can be grouped by team
+Open issues have acceptance criteria and the files involved. Comment on one before you start, so two people don't pick up the same issue.
+
+- **[`good first issue`](https://github.com/surkuar/testledger/labels/good%20first%20issue)**: small and self-contained, a good place to start.
+  - [#41](https://github.com/surkuar/testledger/issues/41) Validate the CI source settings like the rest of the config (`config.py`, `cli.py`)
+  - [#39](https://github.com/surkuar/testledger/issues/39) Let teams protect critical tests from `retire`
+- **Bigger changes**, most of them in the ledger engine (see also [`help wanted`](https://github.com/surkuar/testledger/labels/help%20wanted)):
+  - [#38](https://github.com/surkuar/testledger/issues/38) A `broken` verdict for always-failing tests, and an "Always skipped" memo section
+  - [#40](https://github.com/surkuar/testledger/issues/40) Show how much the verdicts depend on the rates
+  - [#42](https://github.com/surkuar/testledger/issues/42) Keep a test's history across renames (test ID aliases)
+  - [#43](https://github.com/surkuar/testledger/issues/43) Credit a fix to the tests that pass on the fix commit
+
+The issue list and the labels above are always current; this list may lag behind.
 
 ## Reporting a problem
 
