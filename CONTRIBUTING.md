@@ -24,6 +24,8 @@ pytest
 
 CI runs the same commands on Linux and Windows with Python 3.11–3.13 and on macOS with Python 3.13, then runs the end-to-end demo.
 
+If your change is something users would notice (a feature, a fix, a change to the numbers, config or output), add a line under `## [Unreleased]` in `CHANGELOG.md`, in the matching `Added` / `Changed` / `Fixed` subsection, ending with your PR number. Internal refactors and test-only changes don't need one.
+
 ## Ground rules
 
 - **Platform independence:** use `pathlib`, pass `encoding="utf-8"` to every file read/write, call subprocesses with argument lists (never `shell=True`).

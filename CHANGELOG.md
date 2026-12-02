@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- The README's GitHub Action example uses the Marketplace action, `surkuar/testledger-action` (#53).
+
+### CI
+- macOS runs on Python 3.13 only; Linux and Windows still cover 3.11–3.13 (#55).
+
 ## [0.2.0] — 2026-12-02
 
 ### Changed — the numbers move
