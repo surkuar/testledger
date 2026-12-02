@@ -131,12 +131,51 @@ jobs:
           test -s action-out/pr-comment.md
           grep -q '^### 📒 TestLedger' action-out/pr-comment.md
 
+  package:
+    name: Build and install the package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # python -m build makes the sdist first and builds the wheel from it,
+      # so a file missing from the sdist breaks the wheel too.
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+
+      - name: Check distribution metadata
+        run: twine check --strict dist/*
+
+      # Install the wheel (not the checkout) into a clean venv and run it outside
+      # the source tree, so templates and modules must come from the wheel.
+      - name: Install the wheel and run the demo
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel-venv"
+          "$RUNNER_TEMP/wheel-venv/bin/pip" install dist/*.whl
+          python examples/generate_demo.py "$RUNNER_TEMP/demo-estate"
+          cd "$RUNNER_TEMP/demo-estate"
+          export PATH="$RUNNER_TEMP/wheel-venv/bin:$PATH"
+          python -c "import testledger, sys; assert 'site-packages' in testledger.__file__, testledger.__file__"
+          testledger --help > /dev/null
+          testledger analyze --config testledger.yml --reports . --mutation mutation.json --out reports
+          testledger memo reports
+          testledger dashboard reports
+          test -s reports/memo.md
+          test -s reports/memo.html
+          test -s reports/dashboard.html
+
   # The one check branch protection requires. It waits for every job above and
   # fails unless all of them succeeded, so matrix changes never need a settings update.
   ci-ok:
     name: CI OK
     if: always()
-    needs: [lint, test, action]
+    needs: [lint, test, action, package]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
