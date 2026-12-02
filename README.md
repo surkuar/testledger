@@ -3,7 +3,7 @@
 [![CI](https://github.com/surkuar/testledger/actions/workflows/ci.yml/badge.svg)](https://github.com/surkuar/testledger/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
-[![GitHub Action](https://img.shields.io/badge/GitHub%20Action-ready-2ea44f?logo=githubactions&logoColor=white)](action.yml)
+[![GitHub Action](https://img.shields.io/badge/GitHub%20Action-Marketplace-2ea44f?logo=githubactions&logoColor=white)](https://github.com/marketplace/actions/testledger-test-estate-balance-sheet)
 
 > **Your test suite is a portfolio. TestLedger is its balance sheet.**
 > Every automated test carries a cost (CI minutes, reruns, engineer triage, maintenance churn) and produces a return (regressions caught before production). TestLedger books both from the data you already have — CI results and git history — and produces a one-page **Quality Investment Memo** that a VP of Engineering or CFO can act on.
@@ -131,15 +131,15 @@ jobs:
   ledger:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }           # full history for churn / fix detection
-      - uses: surkuar/testledger@v0.2.0
+      - uses: surkuar/testledger-action@v0.2.0
         with:
           config: testledger.yml
           reports: build/test-results      # or leave empty and configure sources.github
           fail-on-quarantine: "false"
 ```
-The action uploads all reports as an artifact, appends the memo to the job summary, and keeps one live comment on each PR.
+The action is [on the GitHub Marketplace](https://github.com/marketplace/actions/testledger-test-estate-balance-sheet) and lives in [surkuar/testledger-action](https://github.com/surkuar/testledger-action). It installs this engine at the version in its `testledger-version` input (`v0.2.0` for action `v0.2.0`), uploads all reports as an artifact, appends the memo to the job summary, and keeps one live comment on each PR.
 
 ## Configuration
 
