@@ -47,12 +47,12 @@ Pipeline: **ingest → `list[TestRun]` + churn/fix commits + AI scan → ledger 
 
 ## Ground rules (from CONTRIBUTING.md)
 
-- Platform-independent: `pathlib`, `encoding="utf-8"` on every file read/write, subprocesses with argument lists (never `shell=True`). CI runs on Windows/macOS/Linux × Python 3.11–3.13.
+- Platform-independent: `pathlib`, `encoding="utf-8"` on every file read/write, subprocesses with argument lists (never `shell=True`). CI runs Linux and Windows × Python 3.11–3.13, plus macOS on 3.13 (macOS runners are scarce).
 - Tests are offline: network clients accept an injected `session`; stub it (see `tests/test_ci_clients.py` and `tests/test_gitlab.py`, fixtures in `tests/fixtures/ci/`). Narrative tests monkeypatch the HTTP call. Git tests use a throwaway repo. `tests/conftest.py` has `make_run(...)` and a fixed `NOW` for building synthetic runs.
 - A new cost or value must be a new `EntryKind`, with its rate in `config.Rates`, documented in `docs/methodology.md`.
 - Recommend, never act: the tool never deletes or edits tests.
 
 ## CI and releases
 
-- `main` is protected: PRs need the `CI OK` check, which passes only if every other job does. The jobs are lint + mypy, the 3 OS × 3 Python pytest matrix plus the end-to-end demo, `Composite action` (runs `uses: ./` on the demo) and `Build and install the package` (sdist → wheel, `twine check --strict`, demo run from the installed wheel). New jobs go in `ci-ok`'s `needs`.
+- `main` is protected: PRs need the `CI OK` check, which passes only if every other job does. The jobs are lint + mypy, the pytest matrix (Linux and Windows × 3.11–3.13, macOS × 3.13) plus the end-to-end demo, `Composite action` (runs `uses: ./` on the demo) and `Build and install the package` (sdist → wheel, `twine check --strict`, demo run from the installed wheel). New jobs go in `ci-ok`'s `needs`.
 - Release: bump the version in `pyproject.toml` and `src/testledger/__init__.py`, add a `CHANGELOG.md` section, update `@vX.Y.Z` in `README.md` and `docs/design.md`, merge, then push tag `vX.Y.Z`. `publish.yml` checks tag = version and publishes to PyPI by trusted publishing. Then release `surkuar/testledger-action`: bump its `testledger-version` default and README, tag, and publish the GitHub release with the Marketplace checkbox (web UI only).

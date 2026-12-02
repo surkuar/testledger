@@ -22,7 +22,7 @@ ruff check src tests examples
 pytest
 ```
 
-CI runs the same commands on Windows, macOS and Linux with Python 3.11–3.13, then runs the end-to-end demo.
+CI runs the same commands on Linux and Windows with Python 3.11–3.13 and on macOS with Python 3.13, then runs the end-to-end demo.
 
 ## Ground rules
 
