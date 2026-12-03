@@ -1,5 +1,6 @@
 # TestLedger — Test Estate Balance Sheet
 
+[![PyPI](https://img.shields.io/pypi/v/testledger.svg)](https://pypi.org/project/testledger/)
 [![CI](https://github.com/surkuar/testledger/actions/workflows/ci.yml/badge.svg)](https://github.com/surkuar/testledger/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
@@ -9,6 +10,8 @@
 > Every automated test carries a cost (CI minutes, reruns, engineer triage, maintenance churn) and produces a return (regressions caught before production). TestLedger books both from the data you already have — CI results and git history — and produces a one-page **Quality Investment Memo** that a VP of Engineering or CFO can act on.
 
 Most tooling in this space stops at "which tests are flaky". TestLedger answers the question leaders actually ask: **which tests are worth what we pay for them, and where should the next dollar of QE effort go?**
+
+![TestLedger dashboard: cost, value and a verdict for every test in the demo estate](https://raw.githubusercontent.com/surkuar/testledger/main/docs/dashboard.png)
 
 ---
 
@@ -29,15 +32,17 @@ Most tooling in this space stops at "which tests are flaky". TestLedger answers 
 ## Quick start (any OS — Windows, macOS, Linux)
 
 ```bash
-pip install git+https://github.com/surkuar/testledger.git
-# or, from a clone:  pip install -e .
+pip install testledger
 
-# 1. Try the built-in demo (fake repo, 12 weeks of CI history, reruns, a real regression, an AI-written test)
+# 1. Try the built-in demo (fake repo, 12 weeks of CI history, reruns, a real regression, an AI-written test).
+#    The demo generator lives in the repo, so clone it first.
+git clone https://github.com/surkuar/testledger.git && cd testledger
 python examples/generate_demo.py demo-estate
 cd demo-estate
 testledger analyze --config testledger.yml --reports . --mutation mutation.json --out reports
 testledger memo reports            # print the memo
 start reports/memo.html            # Windows  (macOS: open, Linux: xdg-open)
+testledger dashboard reports       # writes reports/dashboard.html (the screenshot above)
 
 # 2. On your own repo
 testledger init                    # writes testledger.yml with documented defaults

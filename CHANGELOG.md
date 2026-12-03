@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 - The README's GitHub Action example uses the Marketplace action, `surkuar/testledger-action` (#53).
+- The README installs from PyPI (`pip install testledger`), shows a PyPI badge and the dashboard screenshot.
 
 ### CI
 - macOS runs on Python 3.13 only; Linux and Windows still cover 3.11–3.13 (#55).
