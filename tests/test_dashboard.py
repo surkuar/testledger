@@ -55,6 +55,18 @@ def test_dashboard_writes_self_contained_html(tmp_path: Path, fixtures: Path):
     assert "com.acme.unit.PriceCalculatorTest" in html
     assert not re.search(r'<(?:script|link)[^>]+(?:src|href)\s*=\s*"https?://', html)
     assert "ledger-data" in html and "prefers-color-scheme: dark" in html
+    # Light / Dark / Auto switch, with dark-theme tokens for an explicit choice
+    assert all(f'data-theme-choice="{c}"' in html for c in ("light", "dark", "system"))
+    assert ':root[data-theme="dark"]' in html
+    # no web fonts or other remote assets in the CSS either
+    assert not re.search(r"url\(\s*['\"]?https?://|@import", html)
+
+
+def test_memo_html_has_the_theme_switch(tmp_path: Path, fixtures: Path):
+    out = _make_out(tmp_path, fixtures, "m")
+    html = (out / "memo.html").read_text(encoding="utf-8")
+    assert all(f'data-theme-choice="{c}"' in html for c in ("light", "dark", "system"))
+    assert "@media print" in html  # prints in the light theme without the top bar
 
 
 def test_dashboard_refuses_unknown_schema_version_but_reads_unversioned_ledgers(

@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Changed
 - The README's GitHub Action example uses the Marketplace action, `surkuar/testledger-action` (#53).
 - The README installs from PyPI (`pip install testledger`), shows a PyPI badge and the dashboard screenshot.
+- New look for `dashboard.html` and `memo.html`, with a Light / Dark / Auto theme switch (Auto follows the OS setting; the choice is remembered in the browser). The dashboard adds a verdict mix bar whose chips filter the table, a test count, a sticky table header and keyboard-expandable rows. The memo prints in the light theme.
 
 ### CI
 - macOS runs on Python 3.13 only; Linux and Windows still cover 3.11–3.13 (#55).

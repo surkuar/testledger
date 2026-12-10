@@ -85,7 +85,9 @@ def test_html_memo_escapes_report_data(cfg: Config):
     cfg = cfg.model_copy(update={"org_name": "Acme <b>&</b> Co"})
     bundle = build_reports(build_ledger(runs, cfg, now=NOW), cfg)
     assert hostile in bundle.memo_markdown  # the test is listed in the memo
-    assert "<script>" not in bundle.memo_html
+    # The memo has its own theme-switch script, so look for the injected markup itself.
+    assert "<script>alert(1)" not in bundle.memo_html
+    assert "<b>&</b>" not in bundle.memo_html
     assert "Checkout&lt;script&gt;alert(1)&lt;/script&gt;Test" in bundle.memo_html
     assert "Acme &lt;b&gt;&amp;&lt;/b&gt; Co" in bundle.memo_html
     # Markdown is not HTML-escaped: it keeps the text as written.
