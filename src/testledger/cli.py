@@ -149,55 +149,55 @@ def _load_local_runs(cfg: Config, root: Path) -> list[TestRun]:
 def _load_ci_runs(cfg: Config, since: datetime) -> list[TestRun]:
     runs: list[TestRun] = []
     gh = cfg.sources.github
-    if gh and gh.get("repo"):
+    if gh is not None:
         from testledger.ingest.github_actions import fetch_runs
 
-        console.print(f"Fetching GitHub Actions runs for {gh['repo']} …")
+        console.print(f"Fetching GitHub Actions runs for {gh.repo} …")
         runs += fetch_runs(
-            gh["repo"],
-            workflow=gh.get("workflow"),
+            gh.repo,
+            workflow=gh.workflow,
             since=since,
-            token_env=gh.get("token_env", "GITHUB_TOKEN"),
-            max_runs=int(gh.get("max_runs", 200)),
-            artifact_name_contains=gh.get("artifact_name_contains", "test"),
+            token_env=gh.token_env,
+            max_runs=gh.max_runs,
+            artifact_name_contains=gh.artifact_name_contains,
         )
     gl = cfg.sources.gitlab
-    if gl and gl.get("project"):
+    if gl is not None:
         from testledger.ingest.gitlab import fetch_pipelines
 
-        console.print(f"Fetching GitLab pipelines for {gl['project']} …")
+        console.print(f"Fetching GitLab pipelines for {gl.project} …")
         runs += fetch_pipelines(
-            gl.get("url", "https://gitlab.com"),
-            gl["project"],
+            gl.url,
+            gl.project,
             since=since,
-            token_env=gl.get("token_env", "GITLAB_TOKEN"),
-            max_pipelines=int(gl.get("max_pipelines", 100)),
+            token_env=gl.token_env,
+            max_pipelines=gl.max_pipelines,
         )
     jk = cfg.sources.jenkins
-    if jk and jk.get("url") and jk.get("job"):
+    if jk is not None:
         from testledger.ingest.jenkins import fetch_builds
 
-        console.print(f"Fetching Jenkins builds for {jk['job']} …")
+        console.print(f"Fetching Jenkins builds for {jk.job} …")
         runs += fetch_builds(
-            jk["url"],
-            jk["job"],
+            jk.url,
+            jk.job,
             since=since,
-            user_env=jk.get("user_env", "JENKINS_USER"),
-            token_env=jk.get("token_env", "JENKINS_TOKEN"),
-            max_builds=int(jk.get("max_builds", 100)),
+            user_env=jk.user_env,
+            token_env=jk.token_env,
+            max_builds=jk.max_builds,
         )
     az = cfg.sources.azure_devops
-    if az and az.get("org_url") and az.get("project"):
+    if az is not None:
         from testledger.ingest.azure_devops import fetch_builds as fetch_azdo_builds
 
-        console.print(f"Fetching Azure DevOps builds for {az['project']} …")
+        console.print(f"Fetching Azure DevOps builds for {az.project} …")
         runs += fetch_azdo_builds(
-            az["org_url"],
-            az["project"],
+            az.org_url,
+            az.project,
             since=since,
-            token_env=az.get("token_env", "AZURE_DEVOPS_TOKEN"),
-            definition=az.get("definition"),
-            max_builds=int(az.get("max_builds", 100)),
+            token_env=az.token_env,
+            definition=az.definition,
+            max_builds=az.max_builds,
         )
     return runs
 

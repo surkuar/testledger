@@ -88,11 +88,11 @@ When you use the GitHub Actions or Jenkins ingesters this metadata comes from th
 | Cucumber JSON (jvm / ruby / js) | `sources.cucumber_globs` | scenario = test, outline rows distinct |
 | Allure results (JUnit 5, TestNG, pytest, Playwright, …) | `sources.allure_globs` | one `allure-results/` folder = one run; retries (same `historyId`) = reruns |
 | Git history | `sources.git_repo` | maintenance churn on test files; fix-commit detection for value credit |
-| GitHub Actions | `sources.github` | run history + artifacts via REST API, `run_attempt` = rerun |
+| GitHub Actions | `sources.github` | Requires `repo` (`owner/name`). Run history + artifacts via REST API, `run_attempt` = rerun |
 | NUnit 3 XML | `sources.junit_globs` | `TestResult.xml`; NUnit 2 exports are rejected with an explicit error; NUnit has no source path, so `file` is approximated from the class namespace (`Shop.Tests` becomes `Shop/Tests.cs`) |
-| GitLab CI | `sources.gitlab` | finished pipelines' test reports (newest `max_pipelines`); same SHA + ref + job in a later `push`/`web`/`api`/`trigger` pipeline = rerun (merge-request and scheduled pipelines are separate); job retries inside one pipeline and child pipelines are not seen; supports self-hosted URLs |
-| Jenkins | `sources.jenkins` | build history + `testReport` JSON; same SHA in consecutive builds = rerun |
-| Azure DevOps Pipelines | `sources.azure_devops` | builds + test runs via REST API (`api-version=7.1`); a test run is keyed on its build, stage, phase and job, and a retried stage or job, or a later build of the same pipeline on the same SHA, = rerun. Azure gives no source path (only the assembly), so `file` is empty: path-based layer rules, churn and AI-test detection do not apply |
+| GitLab CI | `sources.gitlab` | Requires `project` (path such as `group/project` or numeric ID). Finished pipelines' test reports (newest `max_pipelines`); same SHA + ref + job in a later `push`/`web`/`api`/`trigger` pipeline = rerun (merge-request and scheduled pipelines are separate); job retries inside one pipeline and child pipelines are not seen; supports self-hosted URLs |
+| Jenkins | `sources.jenkins` | Requires `url` and `job`. Build history + `testReport` JSON; same SHA in consecutive builds = rerun |
+| Azure DevOps Pipelines | `sources.azure_devops` | Requires `org_url` and `project`. Builds + test runs via REST API (`api-version=7.1`); a test run is keyed on its build, stage, phase and job, and a retried stage or job, or a later build of the same pipeline on the same SHA, = rerun. Azure gives no source path (only the assembly), so `file` is empty: path-based layer rules, churn and AI-test detection do not apply |
 | Mutation reports | `--mutation` | PIT XML, Stryker JSON, or `{file: score}` JSON |
 
 ## How it works (short version)
@@ -148,7 +148,10 @@ The action is [on the GitHub Marketplace](https://github.com/marketplace/actions
 
 ## Configuration
 
-`testledger init` writes a fully commented file. The important parts:
+`testledger init` writes the defaults. Each CI source is optional. Omit it or set it to `null` to disable it.
+TestLedger checks configured sources before fetching runs and reports unknown or missing fields by name.
+Run, pipeline and build limits and the optional Azure `definition` ID must be positive integers.
+Leave out `workflow` or `definition` to include all workflows or pipelines. The example uses the default limits and environment variable names.
 
 ```yaml
 org_name: Acme Commerce
@@ -175,9 +178,10 @@ sources:
                                     # Needs a `file` path in the reports; Maven Surefire writes none, so Java tests stay unowned.
   cucumber_globs: ["**/cucumber*.json"]
   git_repo: "."
-  github: { repo: "acme/shop", workflow: "ci.yml", token_env: "GITHUB_TOKEN", max_runs: 200 }
-  jenkins: { url: "https://ci.acme.com", job: "shop/main", user_env: "JENKINS_USER", token_env: "JENKINS_TOKEN" }
-  azure_devops: { org_url: "https://dev.azure.com/acme", project: "shop", definition: 12, token_env: "AZURE_DEVOPS_TOKEN" }
+  github: { repo: "acme/shop", workflow: "ci.yml", token_env: "GITHUB_TOKEN", max_runs: 200, artifact_name_contains: "test" }
+  gitlab: { project: "acme/shop", url: "https://gitlab.com", token_env: "GITLAB_TOKEN", max_pipelines: 100 }
+  jenkins: { url: "https://ci.acme.com", job: "shop/main", user_env: "JENKINS_USER", token_env: "JENKINS_TOKEN", max_builds: 100 }
+  azure_devops: { org_url: "https://dev.azure.com/acme", project: "shop", definition: 12, token_env: "AZURE_DEVOPS_TOKEN", max_builds: 100 }
 ```
 
 ## Why this exists
