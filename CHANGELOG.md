@@ -10,6 +10,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - New look for `dashboard.html` and `memo.html`, with a Light / Dark / Auto theme switch (Auto follows the OS setting; the choice is remembered in the browser). The dashboard adds a verdict mix bar whose chips filter the table, a test count, a sticky table header and keyboard-expandable rows. The memo prints in the light theme.
 
 ### Fixed
+- `pr-comment` prints one line instead of an empty table when there are no write-offs (#73).
 - `analyze` reports misspelled, missing or invalid CI source settings before fetching runs (#61).
 
 ### CI
