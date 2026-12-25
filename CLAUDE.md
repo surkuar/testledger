@@ -66,4 +66,8 @@ Pipeline: **ingest → `list[TestRun]` + churn/fix commits + AI scan → ledger 
 
 When the maintainer (Suresh Babu, `surkuar`) corrects a decision, a fact or a piece of work, add it here as one dated line: what was wrong and what is right. Read this list before starting work; it overrides older text above.
 
-- 2026-12-25: Commits and PRs are authored by the maintainer only. No Claude attribution (`Co-Authored-By`, session links, "Generated with" lines) in commits, PR descriptions or issues.
+- 2026-12-25: Git and GitHub rules for this repo:
+  - Commit messages: no `Claude-Session:` and no `Co-authored-by: Claude` trailers. Author and committer are `surkuar` (use `13225521+surkuar@users.noreply.github.com`; GitHub rejects pushes with the private email).
+  - Branch names: plain and descriptive (e.g. `docs/real-world-validation`), never `claude/project-thread-*`.
+  - PR descriptions and issues: no "Generated with Claude Code" line, no Claude session links, no "Requested by" line.
+  - When Suresh corrects something, record it in this section.
