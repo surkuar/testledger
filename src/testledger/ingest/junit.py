@@ -44,6 +44,14 @@ def _nunit_file(classname: str) -> str | None:
     return classname.split("+")[0].replace(".", "/") + ".cs"
 
 
+def _pytest_file(classname: str) -> str | None:
+    """pytest's xunit2 reports drop the ``file`` attribute. Its classname is the dotted module path plus the class, e.g. ``tests.test_a.TestB``."""
+    parts = classname.split(".")
+    while parts and parts[-1][:1].isupper():  # pytest class names start with a capital letter
+        parts.pop()
+    return "/".join(parts) + ".py" if parts else None
+
+
 def parse_junit_xml(
     path: str | Path,
     *,
@@ -120,12 +128,16 @@ def parse_junit_xml(
                 classname = case.get("classname") or suite_name
                 name = case.get("name", "unnamed")
                 outcome, msg = _outcome(case)
+                file = case.get("file")
+                # pytest's testsuite is always named "pytest"; other tools' reports keep file unset
+                if file is None and suite.get("name") == "pytest":
+                    file = _pytest_file(classname)
                 results.append(
                     TestResult(
                         test_id=f"{classname}.{name}",
                         name=name,
                         suite=classname,
-                        file=case.get("file"),
+                        file=file,
                         outcome=outcome,
                         duration_s=float(case.get("time") or 0.0),
                         message=msg,

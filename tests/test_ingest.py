@@ -27,6 +27,22 @@ def test_parse_surefire_xml(fixtures):
     assert all(r.file for r in run.results)
 
 
+def test_pytest_xunit2_gets_file_from_classname(fixtures):
+    run = parse_junit_xml(fixtures / "junit/pytest_xunit2.xml")
+    by = {r.test_id: r for r in run.results}
+    assert by["tests.test_sample.TestA.test_one"].file == "tests/test_sample.py"
+    assert by["tests.test_sample.test_top"].file == "tests/test_sample.py"
+
+
+def test_junit_without_file_from_other_tools_stays_unset(tmp_path):
+    path = tmp_path / "TEST-gradle.xml"
+    path.write_text(
+        '<testsuite name="com.acme.PriceTest" tests="1">'
+        '<testcase classname="com.acme.PriceTest" name="applies" time="0.1"/></testsuite>'
+    )
+    assert parse_junit_xml(path).results[0].file is None
+
+
 def test_parse_testng_xml(fixtures):
     run = parse_junit_xml(fixtures / "junit/testng-results.xml")
     by = {r.test_id: r for r in run.results}
