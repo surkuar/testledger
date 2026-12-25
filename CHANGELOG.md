@@ -13,6 +13,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `pr-comment` prints one line instead of an empty table when there are no write-offs (#73).
 - `pr-comment` shows cents for amounts under $100 and never prints `$-0` (#73).
 - `analyze` reports misspelled, missing or invalid CI source settings before fetching runs (#61).
+- A fix that lands through a merge commit is counted once instead of twice when collecting fix commits (#70).
 
 ### CI
 - macOS runs on Python 3.13 only; Linux and Windows still cover 3.11–3.13 (#55).

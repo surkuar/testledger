@@ -62,6 +62,41 @@ def test_fix_commits_only_on_product_code(repo: Path):
     assert fixes[0].files == ["src/main/Calc.java"]
 
 
+def _repo_with_fix_branch(tmp_path: Path, squash: bool) -> Path:
+    _git(tmp_path, "init", "-q", "-b", "main")
+    product = tmp_path / "src/main/Calc.java"
+    product.parent.mkdir(parents=True)
+    product.write_text("class Calc { int x; }", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "feat: add calculator")
+    _git(tmp_path, "checkout", "-q", "-b", "fix-branch")
+    product.write_text("class Calc { int y; }", encoding="utf-8")
+    _git(tmp_path, "commit", "-q", "-am", "fix: rounding bug in Calc")
+    _git(tmp_path, "checkout", "-q", "main")
+    if squash:
+        _git(tmp_path, "merge", "-q", "--squash", "fix-branch")
+        _git(tmp_path, "commit", "-q", "-m", "fix: rounding bug in Calc (#124)")
+        return tmp_path
+    (tmp_path / "src/main/Other.java").write_text("class Other {}", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-am", "chore: unrelated change")
+    _git(tmp_path, "merge", "-q", "--no-ff", "fix-branch", "-m", "fix: rounding bug in Calc (#123)")
+    return tmp_path
+
+
+def test_merge_commit_does_not_double_count_a_fix(tmp_path: Path):
+    repo = _repo_with_fix_branch(tmp_path, squash=False)
+    fixes = collect_fix_commits(repo, datetime.now(tz=UTC) - timedelta(days=1))
+    assert [f.message for f in fixes] == ["fix: rounding bug in Calc"]
+
+
+def test_squash_merged_fix_is_counted(tmp_path: Path):
+    repo = _repo_with_fix_branch(tmp_path, squash=True)
+    fixes = collect_fix_commits(repo, datetime.now(tz=UTC) - timedelta(days=1))
+    assert [f.message for f in fixes] == ["fix: rounding bug in Calc (#124)"]
+    assert fixes[0].files == ["src/main/Calc.java"]
+
+
 def test_non_repo_returns_empty(tmp_path: Path):
     since = datetime.now(tz=UTC) - timedelta(days=1)
     assert collect_churn(tmp_path, since) == {} and collect_fix_commits(tmp_path, since) == []

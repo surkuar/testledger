@@ -115,6 +115,7 @@ def collect_fix_commits(
         repo,
         "log",
         _since_arg(since),
+        "--no-merges",
         "--name-only",
         "--format=COMMIT%x09%H%x09%aI%x09%s",
     )
