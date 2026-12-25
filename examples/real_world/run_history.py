@@ -85,25 +85,30 @@ def main() -> int:
                 run_dir.mkdir(parents=True, exist_ok=True)
                 xml = run_dir / "TEST-results.xml"
                 started = time.monotonic()
-                proc = subprocess.run(
-                    [
-                        args.python,
-                        "-m",
-                        "pytest",
-                        "-q",
-                        "-p",
-                        "no:cacheprovider",
-                        f"--junitxml={xml}",
-                        *args.pytest_args,
-                    ],
-                    cwd=repo,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=args.timeout,
-                    check=False,
-                )
+                try:
+                    proc = subprocess.run(
+                        [
+                            args.python,
+                            "-m",
+                            "pytest",
+                            "-q",
+                            "-p",
+                            "no:cacheprovider",
+                            f"--junitxml={xml}",
+                            *args.pytest_args,
+                        ],
+                        cwd=repo,
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        timeout=args.timeout,
+                        check=False,
+                    )
+                except subprocess.TimeoutExpired:
+                    print(f"{sha[:10]} attempt{attempt}: pytest timed out after {args.timeout}s; skipping")
+                    xml.unlink(missing_ok=True)
+                    break
                 wall = round(time.monotonic() - started, 1)
                 if not xml.exists():
                     print(f"{sha[:10]} attempt{attempt}: pytest wrote no report (exit {proc.returncode})")
@@ -132,11 +137,11 @@ def main() -> int:
                     break
     finally:
         git(repo, "checkout", "--quiet", original)
-
-    with (out / "runs.csv").open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]) if rows else ["commit"])
-        w.writeheader()
-        w.writerows(rows)
+        # Written even if the loop stopped early, so finished runs are not lost.
+        with (out / "runs.csv").open("w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0]) if rows else ["commit"])
+            w.writeheader()
+            w.writerows(rows)
     print(f"{len(rows)} runs written under {out}")
     return 0
 

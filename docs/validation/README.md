@@ -136,7 +136,7 @@ nobody fixes, which is a useful case to have.
 - CODEOWNERS was read. No test got an owner, which is correct: requests' CODEOWNERS covers only
   CI and release files.
 - 4 `ui` tests and 1 `service` test, none correct (`test_basic_b`**`ui`**`lding`, `http-eq`**`ui`**`v`; evidence on #66).
-- The PR comment shows `Net: $-0 on $0 carrying cost` for a $0.24 cost (evidence on #69).
+- The PR comment shows `Net: $-0 on $0 carrying cost` for a $0.24 cost (evidence on #69; fixed since in #73).
 
 ## What worked as expected
 
@@ -150,18 +150,18 @@ nobody fixes, which is a useful case to have.
 
 ## Problems found
 
-| Issue | Problem | Project | Labels |
-|---|---|---|---|
-| [#65](https://github.com/surkuar/testledger/issues/65) | pytest JUnit has no `file`, so no maintenance cost is booked ($0 vs $8,809.75) | click | bug, good first issue, help wanted |
-| [#66](https://github.com/surkuar/testledger/issues/66) | Layer rules match inside words (`ui` in required, `api` in capital) | click, requests | bug, help wanted |
-| [#67](https://github.com/surkuar/testledger/issues/67) | Rounding each CI entry to 4 decimals drops ~70% of CI cost for fast tests | click | bug, good first issue, help wanted |
-| [#68](https://github.com/surkuar/testledger/issues/68) | Fix commits counted twice when they land through a merge commit | click | bug, good first issue, help wanted |
-| [#69](https://github.com/surkuar/testledger/issues/69) | `pr-comment` prints an empty table; shows `$-0` | click, requests | bug, good first issue, help wanted |
-| [#74](https://github.com/surkuar/testledger/issues/74) | Docs-only commits count as product bug fixes | requests | bug, good first issue, help wanted |
-| [#38](https://github.com/surkuar/testledger/issues/38) (existing) | Always-failing tests get no signal | requests | evidence added |
-| [#42](https://github.com/surkuar/testledger/issues/42) (existing) | Parametrised cases dilute cost below every threshold | click | evidence added |
+| Issue | Problem | Project | Labels | Status |
+|---|---|---|---|---|
+| [#65](https://github.com/surkuar/testledger/issues/65) | pytest JUnit has no `file`, so no maintenance cost is booked ($0 vs $8,809.75) | click | bug, good first issue, help wanted | open |
+| [#66](https://github.com/surkuar/testledger/issues/66) | Layer rules match inside words (`ui` in required, `api` in capital) | click, requests | bug, help wanted | open |
+| [#67](https://github.com/surkuar/testledger/issues/67) | Rounding each CI entry to 4 decimals drops ~70% of CI cost for fast tests | click | bug, good first issue, help wanted | open |
+| [#68](https://github.com/surkuar/testledger/issues/68) | Fix commits counted twice when they land through a merge commit | click | bug, good first issue, help wanted | fix in review (#70) |
+| [#69](https://github.com/surkuar/testledger/issues/69) | `pr-comment` prints an empty table; shows `$-0` | click, requests | bug, good first issue, help wanted | fixed in #73 |
+| [#74](https://github.com/surkuar/testledger/issues/74) | Docs-only commits count as product bug fixes | requests | bug, good first issue, help wanted | fix in review (#76) |
+| [#38](https://github.com/surkuar/testledger/issues/38) (existing) | Always-failing tests get no signal | requests | evidence added | open |
+| [#42](https://github.com/surkuar/testledger/issues/42) (existing) | Parametrised cases dilute cost below every threshold | click | evidence added | open |
 
-All new issues carry the `real-world-validation` label.
+All new issues carry the `real-world-validation` label. Status is as of 25 December 2026; the numbers above come from the run on the commit shown at the top and have not been re-run.
 
 ## Not covered by this run
 
