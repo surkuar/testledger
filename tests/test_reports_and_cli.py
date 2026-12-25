@@ -182,3 +182,40 @@ def test_memo_survives_non_utf8_console(tmp_path: Path, cfg: Config):
     assert proc.returncode == 0, stderr
     out = proc.stdout.decode("cp1252")
     assert "Quality Investment Memo" in out and "save ? $" in out
+
+
+def test_pr_comment_omits_empty_writeoff_table(tmp_path: Path):
+    summary = {
+        "net_usd": 1200.0,
+        "total_cost_usd": 45.0,
+        "portfolio_roi": 26.7,
+        "regressions_caught": 2,
+        "window_days": 30,
+        "annualised_writeoff_savings_usd": 0.0,
+        "annualised_demote_savings_usd": 0.0,
+        "verdicts": {"asset": 10},
+    }
+    (tmp_path / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (tmp_path / "writeoffs.json").write_text("[]", encoding="utf-8")
+
+    runner = CliRunner()
+    res = runner.invoke(app, ["pr-comment", str(tmp_path)])
+    assert res.exit_code == 0, res.output
+    assert "| Test | Verdict | Flake | Cost | Value |" not in res.output
+    assert "No tests to retire, quarantine, demote or fix in this window." in res.output
+
+    writeoffs = [
+        {
+            "test_id": "tests/test_app.py::test_slow",
+            "verdict": "retire",
+            "flake_rate": 0.25,
+            "cost_usd": 12.5,
+            "value_usd": 0.0,
+        }
+    ]
+    (tmp_path / "writeoffs.json").write_text(json.dumps(writeoffs), encoding="utf-8")
+    res_with_rows = runner.invoke(app, ["pr-comment", str(tmp_path)])
+    assert res_with_rows.exit_code == 0, res_with_rows.output
+    assert "| Test | Verdict | Flake | Cost | Value |" in res_with_rows.output
+    assert "`tests/test_app.py::test_slow`" in res_with_rows.output
+    assert "No tests to retire, quarantine, demote or fix in this window." not in res_with_rows.output
