@@ -1,0 +1,21 @@
+{
+  "org": "psf/requests (real-world validation)",
+  "generated_at": "2026-12-25T07:13:00+00:00",
+  "window_days": 180,
+  "runs_analysed": 24,
+  "tests": 635,
+  "total_cost_usd": 0.24,
+  "total_value_usd": 0,
+  "net_usd": -0.24,
+  "portfolio_roi": -1.0,
+  "regressions_caught": 0,
+  "asset_tests": 0,
+  "liability_tests": 10,
+  "verdicts": {
+    "hold": 635
+  },
+  "annualised_writeoff_savings_usd": 0.0,
+  "annualised_demote_savings_usd": 0.0,
+  "ai_generated_tests": 0,
+  "ai_unverified_liabilities": 0
+}

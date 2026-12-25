@@ -52,8 +52,18 @@ Pipeline: **ingest → `list[TestRun]` + churn/fix commits + AI scan → ledger 
 - A new cost or value must be a new `EntryKind`, with its rate in `config.Rates`, documented in `docs/methodology.md`.
 - Recommend, never act: the tool never deletes or edits tests.
 
+## Real-world validation
+
+`docs/validation/README.md` records a run on pallets/click and psf/requests (Dec 2026, engine `8bf5b5a`): commands, per-run results and the issues it found (#65–#69, #74, label `real-world-validation`). `examples/real_world/run_history.py` replays a project's commits as CI runs in the local folder convention; its guide is `examples/real_world/README.md`. When one of those issues is fixed, re-run the affected project and update the numbers on that page.
+
 ## CI and releases
 
 - `main` is protected: PRs need the `CI OK` check, which passes only if every other job does. The jobs are lint + mypy, the pytest matrix (Linux and Windows × 3.11–3.13, macOS × 3.13) plus the end-to-end demo, `Composite action` (runs `uses: ./` on the demo) and `Build and install the package` (sdist → wheel, `twine check --strict`, demo run from the installed wheel). New jobs go in `ci-ok`'s `needs`.
 - Changelog: user-visible PRs add a line under `## [Unreleased]` in `CHANGELOG.md`.
 - Release: follow [RELEASING.md](RELEASING.md). In short: release PR (version in `pyproject.toml` and `src/testledger/__init__.py`, `[Unreleased]` renamed to the version), merge, push tag `vX.Y.Z` (`publish.yml` publishes to PyPI), then release `surkuar/testledger-action` (its `testledger-version` default, tag, Marketplace checkbox in the web UI).
+
+## Corrections from the maintainer
+
+When the maintainer (Suresh Babu, `surkuar`) corrects a decision, a fact or a piece of work, add it here as one dated line: what was wrong and what is right. Read this list before starting work; it overrides older text above.
+
+- 2026-12-25: Commits and PRs are authored by the maintainer only. No Claude attribution (`Co-Authored-By`, session links, "Generated with" lines) in commits, PR descriptions or issues.

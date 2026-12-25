@@ -184,6 +184,10 @@ sources:
   azure_devops: { org_url: "https://dev.azure.com/acme", project: "shop", definition: 12, token_env: "AZURE_DEVOPS_TOKEN", max_builds: 100 }
 ```
 
+## Tried on real projects
+
+TestLedger has been run on the history of [pallets/click](https://github.com/pallets/click) and [psf/requests](https://github.com/psf/requests): 48 CI runs, 77,752 test executions. The results, how to repeat the run on any pytest project, and the issues it found are in [docs/validation/](docs/validation/README.md).
+
 ## Why this exists
 
 Engineering leaders are routinely told to present automation "as risk-adjusted ROI" — but nothing computes it from real data. Flaky-test tools price flakes; ROI calculators take hand-typed guesses; the test-portfolio idea lives in blog posts. TestLedger closes that gap: it is the first open-source tool that treats a test estate as a managed portfolio with per-test P&L, a balance sheet, and an executive memo — framework-agnostic, CI-agnostic, and runnable in two minutes on any OS.

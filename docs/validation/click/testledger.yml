@@ -1,0 +1,7 @@
+org_name: pallets/click (real-world validation)
+window_days: 120
+sources:
+  junit_globs: ["**/TEST-*.xml"]
+  cucumber_globs: []
+  allure_globs: []
+  git_repo: "../click"

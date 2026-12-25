@@ -1,0 +1,7 @@
+org_name: psf/requests (real-world validation)
+window_days: 180
+sources:
+  junit_globs: ["**/TEST-*.xml"]
+  cucumber_globs: []
+  allure_globs: []
+  git_repo: "../requests"

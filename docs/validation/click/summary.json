@@ -1,0 +1,21 @@
+{
+  "org": "pallets/click (real-world validation)",
+  "generated_at": "2026-12-25T06:44:33+00:00",
+  "window_days": 120,
+  "runs_analysed": 24,
+  "tests": 2835,
+  "total_cost_usd": 0.0,
+  "total_value_usd": 0,
+  "net_usd": 0.0,
+  "portfolio_roi": null,
+  "regressions_caught": 0,
+  "asset_tests": 0,
+  "liability_tests": 0,
+  "verdicts": {
+    "hold": 2835
+  },
+  "annualised_writeoff_savings_usd": 0.0,
+  "annualised_demote_savings_usd": 0.0,
+  "ai_generated_tests": 0,
+  "ai_unverified_liabilities": 0
+}

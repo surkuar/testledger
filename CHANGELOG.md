@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Real-world validation on pallets/click and psf/requests: how to repeat it, every run's results and the problems found (`docs/validation/`), and `examples/real_world/run_history.py`, which replays a project's recent commits as CI runs.
+
 ### Changed
 - The README's GitHub Action example uses the Marketplace action, `surkuar/testledger-action` (#53).
 - The README installs from PyPI (`pip install testledger`), shows a PyPI badge and the dashboard screenshot.
