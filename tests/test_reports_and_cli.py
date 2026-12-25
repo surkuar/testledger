@@ -166,6 +166,29 @@ def test_cli_end_to_end(tmp_path: Path, fixtures: Path):
     assert res.exit_code == 0 and (tmp_path / "new.yml").exists()
 
 
+def test_pr_comment_without_writeoffs_has_no_empty_table(tmp_path: Path):
+    # Regression: with no write-offs, pr-comment printed the table header and nothing under it.
+    out = tmp_path / "out"
+    out.mkdir()
+    summary = {
+        "net_usd": 1000.0,
+        "total_cost_usd": 200.0,
+        "portfolio_roi": "5.0x",
+        "regressions_caught": 0,
+        "window_days": 30,
+        "annualised_writeoff_savings_usd": 0.0,
+        "annualised_demote_savings_usd": 0.0,
+        "verdicts": {},
+        "ai_unverified_liabilities": 0,
+    }
+    (out / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (out / "writeoffs.json").write_text("[]", encoding="utf-8")
+    res = CliRunner().invoke(app, ["pr-comment", str(out)])
+    assert res.exit_code == 0, res.output
+    assert "| Test | Verdict" not in res.output
+    assert "No tests to retire, quarantine, demote or fix" in res.output
+
+
 def test_memo_survives_non_utf8_console(tmp_path: Path, cfg: Config):
     """Regression: `memo` crashed with UnicodeEncodeError on '≈' when stdout was cp1252 (Windows)."""
     bundle = build_reports(_ledger(cfg), cfg)

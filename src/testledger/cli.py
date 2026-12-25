@@ -472,13 +472,18 @@ def pr_comment(
         f"Annualised savings available: **${s['annualised_writeoff_savings_usd'] + s['annualised_demote_savings_usd']:,.0f}** "
         f"({s['verdicts'].get('retire', 0) + s['verdicts'].get('quarantine', 0)} retire/quarantine, {s['verdicts'].get('demote', 0)} demote)",
         "",
-        "| Test | Verdict | Flake | Cost | Value |",
-        "|---|---|---:|---:|---:|",
     ]
-    for a in w:
-        lines.append(
-            f"| `{a['test_id']}` | {a['verdict']} | {a['flake_rate'] * 100:.0f}% | ${a['cost_usd']:.2f} | ${a['value_usd']:.2f} |"
-        )
+    if w:
+        lines += [
+            "| Test | Verdict | Flake | Cost | Value |",
+            "|---|---|---:|---:|---:|",
+        ]
+        for a in w:
+            lines.append(
+                f"| `{a['test_id']}` | {a['verdict']} | {a['flake_rate'] * 100:.0f}% | ${a['cost_usd']:.2f} | ${a['value_usd']:.2f} |"
+            )
+    else:
+        lines.append("No tests to retire, quarantine, demote or fix in this window.")
     if s.get("ai_unverified_liabilities"):
         lines.append(
             f"\n⚠️ {s['ai_unverified_liabilities']} AI-generated tests are below governance thresholds (see `ai_liabilities.json`)."
