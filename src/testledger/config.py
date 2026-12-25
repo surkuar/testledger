@@ -17,6 +17,12 @@ DEFAULT_FIX_COMMIT_PATTERN = r"\b(fix|fixes|fixed|bug|hotfix|regression|defect|p
 DEFAULT_TEST_PATH_PATTERNS = [
     r"(^|/)(test|tests|spec|specs|features|e2e|__tests__)(/|$)|_test\.|Test\.|\.spec\.|\.feature$"
 ]
+DEFAULT_NON_CODE_PATH_PATTERNS = [
+    r"\.(md|rst|adoc)$",
+    r"(^|/)docs?/",
+    r"^\.github/",
+    r"(^|/)(CHANGELOG|HISTORY|AUTHORS|LICENSE)(?:-[^./]+)?$",
+]
 
 
 def _check_regex(pattern: str) -> None:
@@ -160,6 +166,12 @@ class Sources(BaseModel):
         description="Regexes (case-insensitive, '/' separators) identifying test files; a path matching "
         "any one is a test. Drives maintenance churn and which files fix commits ignore",
     )
+    non_code_path_patterns: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_NON_CODE_PATH_PATTERNS),
+        description="Regexes (case-insensitive, '/' separators) identifying non-code files (docs, "
+        "workflows, changelogs); a fix commit touching only test or non-code files is ignored. "
+        "Set to [] to disable",
+    )
     codeowners: str | None = Field(
         default="auto",
         description="Path to a CODEOWNERS file (relative to git_repo), 'auto' to look in "
@@ -181,6 +193,13 @@ class Sources(BaseModel):
     def _valid_regex_list(cls, v: list[str]) -> list[str]:
         if not v:
             raise ValueError("needs at least one pattern")
+        for pattern in v:
+            _check_regex(pattern)
+        return v
+
+    @field_validator("non_code_path_patterns")
+    @classmethod
+    def _valid_non_code_regex_list(cls, v: list[str]) -> list[str]:
         for pattern in v:
             _check_regex(pattern)
         return v

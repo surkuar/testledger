@@ -15,7 +15,7 @@ from typer.testing import CliRunner
 
 from testledger.cli import app
 from testledger.config import Config
-from testledger.ingest.gitlog import collect_churn, collect_fix_commits, is_test_path
+from testledger.ingest.gitlog import collect_churn, collect_fix_commits, is_non_code_path, is_test_path
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
 
@@ -224,6 +224,117 @@ def test_since_cutoff_is_the_exact_instant(tmp_path: Path, monkeypatch, local_tz
 
     assert [f.message for f in collect_fix_commits(tmp_path, since)] == ["fix: after cutoff"]
     assert collect_churn(tmp_path, since)["src/test/java/CalcTest.java"].commits == 1
+
+
+def test_default_non_code_patterns_and_windows_paths():
+    for path in (
+        "README.md",
+        "docs/guide.rst",
+        "doc/notes.txt",
+        "manual.adoc",
+        ".github/CONTRIBUTING.md",
+        r".github\workflows\ci.yml",
+        r"docs\api.md",
+        "CHANGELOG.md",
+        "HISTORY",
+        "AUTHORS",
+        "LICENSE",
+        "LICENSE-MIT",
+    ):
+        assert is_non_code_path(path), f"expected non-code: {path}"
+    for path in (
+        "src/main/Calc.java",
+        r"src\docs_client.py",
+        "src/history.py",
+        "pkg/license_check.go",
+        "requirements.txt",
+        "CMakeLists.txt",
+        "requirements/dev.txt",
+    ):
+        assert not is_non_code_path(path), f"expected product code: {path}"
+
+
+def test_txt_build_and_dependency_fixes_are_kept(repo: Path):
+    (repo / "requirements.txt").write_text("requests==2.32.3\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "fix: pin requests dependency")
+
+    (repo / "CMakeLists.txt").write_text("cmake_minimum_required(VERSION 3.20)\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "fix: CMake minimum version")
+
+    since = datetime.now(tz=UTC) - timedelta(days=1)
+    fixes = collect_fix_commits(repo, since)
+    assert [f.message for f in fixes] == [
+        "fix: CMake minimum version",
+        "fix: pin requests dependency",
+        "fix: rounding bug in Calc",
+    ]
+    assert fixes[0].files == ["CMakeLists.txt"]
+    assert fixes[1].files == ["requirements.txt"]
+
+
+def test_docs_only_and_test_only_commits_are_not_fix_commits(repo: Path):
+    gh = repo / ".github"
+    gh.mkdir()
+    (gh / "CONTRIBUTING.md").write_text("See AI policy\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "Fix link to AI Policy in CONTRIBUTING.md (#7576)")
+
+    test_file = repo / "src/test/java/CalcTest.java"
+    test_file.write_text(test_file.read_text(encoding="utf-8") + "\n// tweak\n", encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "fix: stabilize flaky CalcTest")
+
+    (repo / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8")
+    (repo / "src/main/Calc.java").write_text("class Calc { int x = 1; }", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "fix: prevent overflow in Calc")
+
+    since = datetime.now(tz=UTC) - timedelta(days=1)
+    fixes = collect_fix_commits(repo, since)
+    assert [f.message for f in fixes] == [
+        "fix: prevent overflow in Calc",
+        "fix: rounding bug in Calc",
+    ]
+    assert fixes[0].files == ["src/main/Calc.java"]
+
+
+def test_custom_and_empty_non_code_patterns(repo: Path):
+    (repo / "README.md").write_text("hello\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "fix: typo in README")
+
+    scripts = repo / "scripts"
+    scripts.mkdir()
+    (scripts / "release.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "fix: release script quoting")
+
+    since = datetime.now(tz=UTC) - timedelta(days=1)
+    assert [f.message for f in collect_fix_commits(repo, since, non_code_patterns=[])] == [
+        "fix: release script quoting",
+        "fix: typo in README",
+        "fix: rounding bug in Calc",
+    ]
+    assert [f.message for f in collect_fix_commits(repo, since, non_code_patterns=[r"^scripts/"])] == [
+        "fix: typo in README",
+        "fix: rounding bug in Calc",
+    ]
+
+
+def test_non_code_patterns_validation_and_init(tmp_path: Path):
+    with pytest.raises(ValidationError, match="non_code_path_patterns"):
+        Config.model_validate({"sources": {"non_code_path_patterns": ["(unclosed"]}})
+    assert (
+        Config.model_validate({"sources": {"non_code_path_patterns": []}}).sources.non_code_path_patterns
+        == []
+    )
+
+    cfg_path = tmp_path / "t.yml"
+    res = CliRunner().invoke(app, ["init", "--path", str(cfg_path)])
+    assert res.exit_code == 0
+    assert "non_code_path_patterns:" in cfg_path.read_text(encoding="utf-8")
+    assert Config.load(cfg_path).sources.non_code_path_patterns == Config().sources.non_code_path_patterns
 
 
 def _git_env(repo: Path, env: dict[str, str], *args: str) -> None:

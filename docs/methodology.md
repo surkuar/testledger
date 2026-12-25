@@ -30,6 +30,10 @@ Defaults (override in `testledger.yml`): engineer $75/h fully loaded, CI $0.008/
 
 The default covers common layouts (`test/`, `tests/`, `spec/`, `e2e/`, `__tests__/`, `features/`, `*_test.*`, `*Test.*`, `*.spec.*`, `*.feature`). If your tests live elsewhere, e.g. `src/integrationTest/`, add a pattern such as `(^|/)integrationTest/`. Setting the list replaces the default, so include it if you still need it.
 
+### Which files are non-code
+
+`sources.non_code_path_patterns` (a list of case-insensitive regexes, matched with `/` separators on every OS) excludes documentation, CI workflows and repository metadata (`*.md`, `*.rst`, `*.adoc`, `doc/`, `docs/`, `.github/`, `CHANGELOG`, `HISTORY`, `AUTHORS`, `LICENSE`) from fix commits. A commit counts as a product-code fix only if its subject matches `sources.fix_commit_pattern` **and** at least one changed file is neither a test file nor a non-code file — so a docs-only `"Fix link in CONTRIBUTING.md"` commit does not earn regression credit. Setting the list replaces the default (set it to `[]` to disable non-code filtering).
+
 ## 3. Credits — the return
 
 A test earns its keep when it **fails on a real defect before production**. TestLedger infers this from three signals:

@@ -17,6 +17,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `pr-comment` shows cents for amounts under $100 and never prints `$-0` (#73).
 - `analyze` reports misspelled, missing or invalid CI source settings before fetching runs (#61).
 - A fix that lands through a merge commit is counted once instead of twice when collecting fix commits (#70).
+- Fix commits that touch only test or non-code files are now dropped entirely (previously a test-only fix stayed in the list with no files), so projects may see fewer fix commits and less regression credit after upgrading; `sources.non_code_path_patterns` configures which non-code paths are excluded (#74).
 
 ### CI
 - macOS runs on Python 3.13 only; Linux and Windows still cover 3.11–3.13 (#55).

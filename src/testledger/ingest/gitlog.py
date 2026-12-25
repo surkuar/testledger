@@ -17,14 +17,27 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from testledger.config import DEFAULT_FIX_COMMIT_PATTERN, DEFAULT_TEST_PATH_PATTERNS
+from testledger.config import (
+    DEFAULT_FIX_COMMIT_PATTERN,
+    DEFAULT_NON_CODE_PATH_PATTERNS,
+    DEFAULT_TEST_PATH_PATTERNS,
+)
 from testledger.models import ChurnRecord, FixCommit
+
+
+def _matches_any(path: str, patterns: Sequence[str]) -> bool:
+    normalised = path.replace("\\", "/")
+    return any(re.search(p, normalised, re.IGNORECASE) for p in patterns)
 
 
 def is_test_path(path: str, patterns: Sequence[str] = DEFAULT_TEST_PATH_PATTERNS) -> bool:
     """True if ``path`` matches any pattern. Backslashes are normalised to '/' first."""
-    normalised = path.replace("\\", "/")
-    return any(re.search(p, normalised, re.IGNORECASE) for p in patterns)
+    return _matches_any(path, patterns)
+
+
+def is_non_code_path(path: str, patterns: Sequence[str] = DEFAULT_NON_CODE_PATH_PATTERNS) -> bool:
+    """True if ``path`` matches any non-code pattern. Backslashes are normalised to '/' first."""
+    return _matches_any(path, patterns)
 
 
 def git_available() -> bool:
@@ -105,8 +118,13 @@ def collect_fix_commits(
     since: datetime,
     pattern: str = DEFAULT_FIX_COMMIT_PATTERN,
     test_patterns: Sequence[str] = DEFAULT_TEST_PATH_PATTERNS,
+    non_code_patterns: Sequence[str] = DEFAULT_NON_CODE_PATH_PATTERNS,
 ) -> list[FixCommit]:
-    """Commits whose subject matches ``pattern`` (case-insensitive), with test files left out."""
+    """Commits whose subject matches ``pattern`` (case-insensitive) and that touch product code.
+
+    Test files (``test_patterns``) and non-code files (``non_code_patterns``) are left out;
+    commits with no remaining product-code files are dropped.
+    """
     fix_re = re.compile(pattern, re.IGNORECASE)
     repo = Path(repo)
     if not git_available() or not (repo / ".git").exists():
@@ -132,9 +150,15 @@ def collect_fix_commits(
             if current:
                 fixes.append(current)
             continue
-        if current and line.strip() and not is_test_path(line.strip(), test_patterns):
-            current.files.append(line.strip())
-    return fixes
+        path = line.strip()
+        if (
+            current
+            and path
+            and not is_test_path(path, test_patterns)
+            and not is_non_code_path(path, non_code_patterns)
+        ):
+            current.files.append(path)
+    return [fix for fix in fixes if fix.files]
 
 
 def default_since(window_days: int) -> datetime:

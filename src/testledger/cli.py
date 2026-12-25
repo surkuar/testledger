@@ -295,7 +295,13 @@ def analyze(
     if repo and not skip_git:
         src = cfg.sources
         churn = collect_churn(repo, since, src.test_path_patterns)
-        fixes = collect_fix_commits(repo, since, src.fix_commit_pattern, src.test_path_patterns)
+        fixes = collect_fix_commits(
+            repo,
+            since,
+            src.fix_commit_pattern,
+            src.test_path_patterns,
+            src.non_code_path_patterns,
+        )
         ai_signals = scan_sources(repo, cfg.ai_generated_markers)
         if mutation_report:
             attach_mutation_scores(ai_signals, load_mutation_report(mutation_report))
