@@ -189,6 +189,29 @@ def test_pr_comment_without_writeoffs_has_no_empty_table(tmp_path: Path):
     assert "No tests to retire, quarantine, demote or fix" in res.output
 
 
+def test_pr_comment_money_shows_cents_under_100_and_never_negative_zero(tmp_path: Path):
+    # Regression (#69, maintainer comment): a $0.24 cost printed as "$-0 on $0", next to ROI -1.0.
+    out = tmp_path / "out"
+    out.mkdir()
+    summary = {
+        "net_usd": -0.24,
+        "total_cost_usd": 0.24,
+        "portfolio_roi": "-1.0x",
+        "regressions_caught": 0,
+        "window_days": 30,
+        "annualised_writeoff_savings_usd": 0.0,
+        "annualised_demote_savings_usd": 0.0,
+        "verdicts": {},
+        "ai_unverified_liabilities": 0,
+    }
+    (out / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (out / "writeoffs.json").write_text("[]", encoding="utf-8")
+    res = CliRunner().invoke(app, ["pr-comment", str(out)])
+    assert res.exit_code == 0, res.output
+    assert "$-0" not in res.output
+    assert "**Net:** -$0.24 on $0.24 carrying cost" in res.output
+
+
 def test_memo_survives_non_utf8_console(tmp_path: Path, cfg: Config):
     """Regression: `memo` crashed with UnicodeEncodeError on '≈' when stdout was cp1252 (Windows)."""
     bundle = build_reports(_ledger(cfg), cfg)

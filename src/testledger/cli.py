@@ -458,6 +458,17 @@ def memo(out: Path = typer.Argument(Path("testledger-out"), help="Output folder 
     console.print(p.read_text(encoding="utf-8"))
 
 
+def _money(x: float) -> str:
+    """Dollars for the PR comment: cents under $100, never a bare '-0'."""
+    if abs(x) < 100:
+        v = round(x, 2)
+        if v == 0:
+            return "$0.00"
+        return f"{'-' if v < 0 else ''}${abs(v):,.2f}"
+    v = round(x)
+    return f"{'-' if v < 0 else ''}${abs(v):,.0f}"
+
+
 @app.command("pr-comment")
 def pr_comment(
     out: Path = typer.Argument(Path("testledger-out")),
@@ -468,8 +479,8 @@ def pr_comment(
     w = json.loads((out / "writeoffs.json").read_text(encoding="utf-8"))[:max_rows]
     lines = [
         "### 📒 TestLedger — Test Estate Balance Sheet",
-        f"**Net:** ${s['net_usd']:,.0f} on ${s['total_cost_usd']:,.0f} carrying cost · ROI {s['portfolio_roi']} · {s['regressions_caught']} regressions caught in {s['window_days']} days",
-        f"Annualised savings available: **${s['annualised_writeoff_savings_usd'] + s['annualised_demote_savings_usd']:,.0f}** "
+        f"**Net:** {_money(s['net_usd'])} on {_money(s['total_cost_usd'])} carrying cost · ROI {s['portfolio_roi']} · {s['regressions_caught']} regressions caught in {s['window_days']} days",
+        f"Annualised savings available: **{_money(s['annualised_writeoff_savings_usd'] + s['annualised_demote_savings_usd'])}** "
         f"({s['verdicts'].get('retire', 0) + s['verdicts'].get('quarantine', 0)} retire/quarantine, {s['verdicts'].get('demote', 0)} demote)",
         "",
     ]

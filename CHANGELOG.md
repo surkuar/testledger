@@ -11,6 +11,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 - `pr-comment` prints one line instead of an empty table when there are no write-offs (#73).
+- `pr-comment` shows cents for amounts under $100 and never prints `$-0` (#73).
 - `analyze` reports misspelled, missing or invalid CI source settings before fetching runs (#61).
 
 ### CI
