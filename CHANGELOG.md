@@ -13,6 +13,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - New look for `dashboard.html` and `memo.html`, with a Light / Dark / Auto theme switch (Auto follows the OS setting; the choice is remembered in the browser). The dashboard adds a verdict mix bar whose chips filter the table, a test count, a sticky table header and keyboard-expandable rows. The memo prints in the light theme.
 
 ### Fixed
+- pytest JUnit reports (`xunit2`, the default) get a `file` for each test, taken from the module in its classname, so maintenance cost is no longer left unbooked (#65). Heuristic limits: the `.py` suffix is always appended and capitalised segments are taken as class names, so directories with dots (`tests/v1.2/`), capitalised modules (`tests/Foo.py`) and `--doctest-glob` text files map to a wrong path. A wrong path matches no churn, so it books nothing; it is not a crash. A case without a `classname` gets no file. Reports made with `-o junit_suite_name=…` are not detected. After upgrading, pytest users will see maintenance cost for the first time, so a test that looked free may now show a cost (for example $0 → $8,809.75 in one case).
 - `pr-comment` prints one line instead of an empty table when there are no write-offs (#73).
 - `pr-comment` shows cents for amounts under $100 and never prints `$-0` (#73).
 - `analyze` reports misspelled, missing or invalid CI source settings before fetching runs (#61).

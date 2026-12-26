@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="0.056" timestamp="2026-12-25T22:59:46.705286+00:00" hostname="slime"><testcase classname="tests.test_sample.TestA" name="test_one" time="0.001"><failure message="assert 1 == 2">self = &lt;test_sample.TestA object at 0x35764547f50&gt;
+
+    def test_one(self):
+&gt;       assert 1 == 2
+E       assert 1 == 2
+
+tests/test_sample.py:3: AssertionError</failure></testcase><testcase classname="tests.test_sample" name="test_top" time="0.000" /></testsuite></testsuites>
