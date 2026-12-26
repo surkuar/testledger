@@ -125,13 +125,15 @@ def parse_junit_xml(
         for suite in suites:
             suite_name = suite.get("name", p.stem)
             for case in suite.findall("testcase"):
-                classname = case.get("classname") or suite_name
+                own_classname = case.get("classname")
+                classname = own_classname or suite_name
                 name = case.get("name", "unnamed")
                 outcome, msg = _outcome(case)
                 file = case.get("file")
-                # pytest's testsuite is always named "pytest"; other tools' reports keep file unset
-                if file is None and suite.get("name") == "pytest":
-                    file = _pytest_file(classname)
+                # pytest's testsuite is always named "pytest"; only a case with its own classname
+                # (not the suite-name fallback) can be mapped to a module path
+                if file is None and suite.get("name") == "pytest" and own_classname:
+                    file = _pytest_file(own_classname)
                 results.append(
                     TestResult(
                         test_id=f"{classname}.{name}",

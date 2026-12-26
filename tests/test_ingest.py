@@ -13,7 +13,7 @@ from testledger.cli import app
 from testledger.config import Config
 from testledger.ingest import parse_allure_results, parse_cucumber_json, parse_junit_xml
 from testledger.ledger import build_ledger
-from testledger.models import Outcome
+from testledger.models import ChurnRecord, EntryKind, Outcome
 
 
 def test_parse_surefire_xml(fixtures):
@@ -38,9 +38,59 @@ def test_junit_without_file_from_other_tools_stays_unset(tmp_path):
     path = tmp_path / "TEST-gradle.xml"
     path.write_text(
         '<testsuite name="com.acme.PriceTest" tests="1">'
-        '<testcase classname="com.acme.PriceTest" name="applies" time="0.1"/></testsuite>'
+        '<testcase classname="com.acme.PriceTest" name="applies" time="0.1"/></testsuite>',
+        encoding="utf-8",
     )
     assert parse_junit_xml(path).results[0].file is None
+
+
+def test_pytest_nested_class_maps_to_module_file(tmp_path):
+    path = tmp_path / "junit.xml"
+    path.write_text(
+        '<testsuites><testsuite name="pytest" tests="1">'
+        '<testcase classname="tests.test_a.TestA.TestInner" name="test_x" time="0.1"/>'
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    assert parse_junit_xml(path).results[0].file == "tests/test_a.py"
+
+
+def test_pytest_file_attribute_is_kept_and_not_overwritten(tmp_path):
+    path = tmp_path / "junit.xml"
+    path.write_text(
+        '<testsuites><testsuite name="pytest" tests="1">'
+        '<testcase classname="tests.test_a.TestA" name="test_x" file="tests/other/test_a.py" time="0.1"/>'
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    assert parse_junit_xml(path).results[0].file == "tests/other/test_a.py"
+
+
+def test_pytest_case_without_classname_gets_no_file(tmp_path):
+    path = tmp_path / "junit.xml"
+    path.write_text(
+        '<testsuites><testsuite name="pytest" tests="1">'
+        '<testcase name="test_x" time="0.1"/></testsuite></testsuites>',
+        encoding="utf-8",
+    )
+    result = parse_junit_xml(path).results[0]
+    assert result.file is None
+    assert result.suite == "pytest"
+
+
+def test_pytest_report_books_maintenance_cost_through_ledger(tmp_path, cfg):
+    path = tmp_path / "junit.xml"
+    path.write_text(
+        '<testsuites><testsuite name="pytest" tests="1" timestamp="2026-10-30T10:00:00+00:00">'
+        '<testcase classname="tests.test_sample.TestA" name="test_one" time="0.1"/>'
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    run = parse_junit_xml(path, run_id="r1", commit_sha="sha1")
+    churn = {"tests/test_sample.py": ChurnRecord(file="tests/test_sample.py", commits=3, lines_changed=100)}
+    ledger = build_ledger([run], cfg, churn=churn, now=NOW)
+    acc = ledger.accounts["tests.test_sample.TestA.test_one"]
+    assert sum(e.amount_usd for e in acc.entries if e.kind == EntryKind.MAINTENANCE) > 0
 
 
 def test_parse_testng_xml(fixtures):
