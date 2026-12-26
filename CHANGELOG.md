@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Real-world validation on pallets/click and psf/requests: how to repeat it, every run's results and the problems found (`docs/validation/`), and `examples/real_world/run_history.py`, which replays a project's recent commits as CI runs.
 
 ### Changed
+- **Behaviour change:** Existing custom layer rules in `testledger.yml` now match whole tokens. For example, `shop` no longer matches `shopfront`. This avoids false UI and service matches in `required` and `capital`. The default service rules cover plural directories and packages such as `integrationtests`, and `Test.` recognises pytest IDs such as `test_required_argument` (#77).
 - The README's GitHub Action example uses the Marketplace action, `surkuar/testledger-action` (#53).
 - The README installs from PyPI (`pip install testledger`), shows a PyPI badge and the dashboard screenshot.
 - New look for `dashboard.html` and `memo.html`, with a Light / Dark / Auto theme switch (Auto follows the OS setting; the choice is remembered in the browser). The dashboard adds a verdict mix bar whose chips filter the table, a test count, a sticky table header and keyboard-expandable rows. The memo prints in the light theme.

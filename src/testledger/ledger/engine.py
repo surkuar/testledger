@@ -44,6 +44,7 @@ HOLD        everything else, including insufficient data
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 from statistics import median
@@ -63,15 +64,33 @@ from testledger.models import (
     Verdict,
 )
 
+# Split punctuation, camelCase and acronym boundaries (OrderAPITest -> Order API Test).
+_LAYER_BOUNDARY = re.compile(r"[\W_]+|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+
+
+def _layer_tokens(value: str) -> str:
+    return _LAYER_BOUNDARY.sub(" ", value).strip().lower()
+
 
 def classify_layer(test_id: str, file: str | None, cfg: Config) -> Layer:
-    hay = f"{test_id} {file or ''}".lower()
+    values = (test_id, file or "")
+    # Padding lets a rule match a sequence of whole tokens within either input.
+    tokens = [f" {_layer_tokens(value)} " for value in values]
+    paths = ["/" + value.lower().replace("\\", "/") for value in values]
+
+    def matches(rule: str) -> bool:
+        if rule.endswith("/"):
+            prefix = rule.lower().lstrip("/")
+            return bool(prefix) and any("/" + prefix in path for path in paths)
+        needle = _layer_tokens(rule)
+        return bool(needle) and any(f" {needle} " in text for text in tokens)
+
     for layer, needles in (
         (Layer.UI, cfg.layers.ui),
         (Layer.SERVICE, cfg.layers.service),
         (Layer.UNIT, cfg.layers.unit),
     ):
-        if any(n.lower() in hay for n in needles):
+        if any(matches(n) for n in needles):
             return layer
     return Layer.UNKNOWN
 

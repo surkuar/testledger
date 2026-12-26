@@ -38,7 +38,7 @@ Pipeline: **ingest → `list[TestRun]` + churn/fix commits + AI scan → ledger 
 - `ledger/engine.py` — the core logic (`build_ledger`, `_assign_verdicts`):
   - **Flake** = same-SHA, same-job (`TestRun.job`) fail→pass across attempts. This is the only flake signal; jobs of a CI matrix are separate executions.
   - **Regression credit** = attempt-1 failure not in a flaky (sha,test) pair, followed within `thresholds.fix_window_days` (default 3) by a product-code commit whose subject matches `sources.fix_commit_pattern`, after which the test's next attempt-1 run in the same job passes. A fix commit is consumed once per test, and its `regression_value_usd` is split evenly between the tests credited for it; summary counts are distinct fix commits.
-  - Layer classification via substring rules; UI is checked first.
+  - Layer classification uses whole tokens and directory rules (see `docs/design.md` §6.5). UI is checked first.
   - Verdict decision tree is documented in `docs/design.md` §6.4.
 - `reports/builder.py` — `build_reports` → `ReportBundle` → `write_reports` emits `memo.md/html` (Jinja templates in `templates/`, loaded with `PackageLoader`, so they must ship in the wheel), `balance_sheet.json`, `income_statement.json`, `writeoffs.json`, `ai_liabilities.json`, `ledger.json`, `summary.json`. `reports/diff.py` (`compare_ledgers`) backs `testledger diff`; `templates/dashboard.html.j2` backs `testledger dashboard`.
 - `narrative/` — optional, off by default (`pip install -e ".[narrative]"` for OpenAI). Sends only summary figures, top write-offs and assumptions to Ollama / an OpenAI-compatible endpoint / OpenAI, and rejects a reply containing numbers not in that payload (`untraced_figures`).

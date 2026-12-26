@@ -8,11 +8,56 @@ from pydantic import ValidationError
 
 from testledger.config import Config
 from testledger.ledger import build_ledger
+from testledger.ledger.engine import classify_layer
 from testledger.models import ChurnRecord, EntryKind, FixCommit, Layer, Outcome, Verdict
 
 P, F = Outcome.PASSED, Outcome.FAILED
 UNIT = "com.acme.unit.CalcTest.adds"
 UI = "com.acme.ui.CheckoutSeleniumTest.full_flow"
+
+
+@pytest.mark.parametrize(
+    ("test_id", "file", "expected"),
+    [
+        ("tests.test_arguments.test_required_argument", None, Layer.UNIT),
+        ("test_requires_value", None, Layer.UNIT),
+        ("test_termui_echo", None, Layer.UNIT),
+        ("test_parameter_name_transform[capital-sharp-s-argument]", None, Layer.UNIT),
+        ("tests.test_requests.TestRequests.test_basic_building", None, Layer.UNIT),
+        ("tests.test_utils.test_pragmas[<meta http-equiv=...>]", None, Layer.UNIT),
+        ("capital", "src/required/termui.py", Layer.UNKNOWN),
+        ("test_login", "tests/ui/test_login.py", Layer.UI),
+        ("LoginSeleniumTest", None, Layer.UI),
+        ("checkout.e2e.spec.ts", None, Layer.UI),
+        ("OrderApiTest", None, Layer.SERVICE),
+        ("OrderAPITest", None, Layer.SERVICE),
+        ("com.acme.CalcTest.add", None, Layer.UNIT),
+        ("com.acme.integrationtests.CalcTest.add", None, Layer.SERVICE),
+        ("com.acme.contracttest.CalcTest.add", None, Layer.SERVICE),
+        ("test_user", "src/services/user_test.py", Layer.SERVICE),
+        ("test_user", "src/apis/user_test.py", Layer.SERVICE),
+        ("test_user", "src/integrations/user_test.py", Layer.SERVICE),
+        ("test_user", "src/contracts/user_test.py", Layer.SERVICE),
+        ("test_uid", "src/serviceable/user_test.py", Layer.UNIT),
+        ("test_checkout", "src/features/cart.feature", Layer.UI),
+        ("checkout", "src/test/cart.py", Layer.UNIT),
+    ],
+)
+def test_classify_layer_matches_whole_tokens(test_id, file, expected, cfg):
+    assert classify_layer(test_id, file, cfg) == expected
+
+
+def test_classify_layer_custom_rules(cfg):
+    cfg.layers.ui = ["browser-tests/", "web flow"]
+    assert classify_layer("unit", r"src\browser-tests\login.py", cfg) == Layer.UI
+    assert classify_layer("test_web_flow", None, cfg) == Layer.UI
+    assert classify_layer("test_web_flowing", None, cfg) == Layer.UNIT
+    assert classify_layer("web", "flow", cfg) == Layer.UNKNOWN
+    assert classify_layer("unit", "src/notbrowser-tests/login.py", cfg) == Layer.UNIT
+    cfg.layers.service = ["shop"]
+    assert classify_layer("shop.test_order", None, cfg) == Layer.SERVICE
+    assert classify_layer("shopfront.test_order", None, cfg) == Layer.UNIT
+    assert classify_layer("shops.test_order", None, cfg) == Layer.UNIT
 
 
 def test_same_sha_rerun_is_flake_and_books_triage(cfg):
