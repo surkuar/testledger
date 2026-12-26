@@ -18,6 +18,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `analyze` reports misspelled, missing or invalid CI source settings before fetching runs (#61).
 - A fix that lands through a merge commit is counted once instead of twice when collecting fix commits (#70).
 - Fix commits that touch only test or non-code files are now dropped entirely (previously a test-only fix stayed in the list with no files), so projects may see fewer fix commits and less regression credit after upgrading; `sources.non_code_path_patterns` configures which non-code paths are excluded (#74).
+- Tighten CI source validation: identifiers (GitHub `repo` and `workflow`, GitLab `project`, Jenkins `job`, Azure DevOps `project`) reject path-traversal and query-string values, base URLs must use http(s), `token_env` must not be empty, and `max_runs`, `max_pipelines` and `max_builds` are capped at 10,000, so a config above that is now rejected (#64).
 
 ### CI
 - macOS runs on Python 3.13 only; Linux and Windows still cover 3.11–3.13 (#55).

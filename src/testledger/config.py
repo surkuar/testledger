@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, field_validator
@@ -103,19 +104,56 @@ class _CISource(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def _check_http_url(value: str) -> str:
+    """Require an http(s) URL; the token is sent to this base URL."""
+    parts = urlsplit(value)
+    if parts.scheme not in {"http", "https"} or not parts.netloc or any(char.isspace() for char in value):
+        raise ValueError("must be an http:// or https:// URL")
+    return value
+
+
+def _check_no_query_chars(value: str) -> str:
+    """Reject '?' and '#', which would turn the rest of the value into a query string or fragment."""
+    if "?" in value or "#" in value:
+        raise ValueError("must not contain '?' or '#'")
+    return value
+
+
+def _check_path_segments(value: str) -> str:
+    """Reject empty and dot segments in an identifier used in a URL path."""
+    if any(segment in {"", ".", ".."} for segment in value.split("/")):
+        raise ValueError("must not contain empty or dot path segments")
+    return value
+
+
 class GitHubSource(_CISource):
-    repo: str = Field(pattern=r"^[^/\s]+/[^/\s]+$")
-    workflow: str | None = None
-    token_env: str = "GITHUB_TOKEN"
-    max_runs: PositiveInt = 200
+    repo: str = Field(pattern=r"^[\w.-]+/[\w.-]+$")
+    workflow: str | None = Field(default=None, pattern=r"^[\w.-]+$")
+    token_env: str = Field(default="GITHUB_TOKEN", min_length=1)
+    max_runs: int = Field(default=200, gt=0, le=10_000)
     artifact_name_contains: str = "test"
+
+    @field_validator("repo", "workflow")
+    @classmethod
+    def _identifiers_have_no_dot_segments(cls, value: str | None) -> str | None:
+        return None if value is None else _check_path_segments(value)
 
 
 class GitLabSource(_CISource):
-    project: str = Field(pattern=r"^([1-9][0-9]*|[^/\s]+(/[^/\s]+)+)$")
+    project: str = Field(pattern=r"^([1-9][0-9]*|[\w.-]+(/[\w.-]+)+)$")
     url: str = Field(default="https://gitlab.com", min_length=1)
-    token_env: str = "GITLAB_TOKEN"
-    max_pipelines: PositiveInt = 100
+    token_env: str = Field(default="GITLAB_TOKEN", min_length=1)
+    max_pipelines: int = Field(default=100, gt=0, le=10_000)
+
+    @field_validator("url")
+    @classmethod
+    def _url_is_http(cls, value: str) -> str:
+        return _check_http_url(value)
+
+    @field_validator("project")
+    @classmethod
+    def _project_has_no_dot_segments(cls, value: str) -> str:
+        return value if value.isdigit() else _check_path_segments(value)
 
     @field_validator("project", mode="before")
     @classmethod
@@ -128,16 +166,36 @@ class JenkinsSource(_CISource):
     url: str = Field(min_length=1)
     job: str = Field(min_length=1)
     user_env: str = "JENKINS_USER"
-    token_env: str = "JENKINS_TOKEN"
-    max_builds: PositiveInt = 100
+    token_env: str = Field(default="JENKINS_TOKEN", min_length=1)
+    max_builds: int = Field(default=100, gt=0, le=10_000)
+
+    @field_validator("url")
+    @classmethod
+    def _url_is_http(cls, value: str) -> str:
+        return _check_http_url(value)
+
+    @field_validator("job")
+    @classmethod
+    def _job_has_no_dot_segments(cls, value: str) -> str:
+        return _check_path_segments(_check_no_query_chars(value))
 
 
 class AzureDevOpsSource(_CISource):
     org_url: str = Field(min_length=1)
     project: str = Field(min_length=1)
     definition: PositiveInt | None = None
-    token_env: str = "AZURE_DEVOPS_TOKEN"
-    max_builds: PositiveInt = 100
+    token_env: str = Field(default="AZURE_DEVOPS_TOKEN", min_length=1)
+    max_builds: int = Field(default=100, gt=0, le=10_000)
+
+    @field_validator("org_url")
+    @classmethod
+    def _org_url_is_http(cls, value: str) -> str:
+        return _check_http_url(value)
+
+    @field_validator("project")
+    @classmethod
+    def _project_has_no_query_chars(cls, value: str) -> str:
+        return _check_no_query_chars(value)
 
 
 class Sources(BaseModel):
