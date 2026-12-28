@@ -4,8 +4,8 @@ One folder is one run. Each test execution is a ``*-result.json`` file with
 ``fullName``, ``status``, ``start``/``stop`` (epoch milliseconds), ``labels`` and
 ``statusDetails``. Container files (``*-container.json``) and attachments are ignored.
 
-Retries share a test case and, when supplied, a ``historyId``. Different cases
-can share a history ID, even within one run.
+Retries share a test case and, when supplied, a ``historyId``. A pytest case
+suffix takes precedence because generated values can change the history ID.
 They are returned as extra ``TestRun`` objects with increasing ``attempt``, ordered
 by ``start``, so the ledger engine treats a fail→pass retry like a same-SHA rerun.
 """
@@ -47,35 +47,44 @@ def _ms_to_dt(ms: Any) -> datetime | None:
         return None
 
 
-def _case_id(data: dict[str, Any], name: str) -> str:
+def _case_key(data: dict[str, Any], name: str) -> tuple[str, str | None]:
+    """Return the ledger ID and any extra history constraint for grouping retries."""
     base = data.get("fullName") or name
+    history = data.get("historyId") or None
     parameters = data.get("parameters")
     if not isinstance(parameters, list):
-        return base
+        return base, history
     params = [
         (str(p["name"]), str(p["value"]))
         for p in parameters
         if isinstance(p, dict) and "name" in p and "value" in p and not p.get("excluded")
     ]
     if not params:
-        return base
-    # pytest can give identical parameter sets distinct case names. Keep both
-    # signals without copying raw (possibly masked) values into the ledger ID.
+        return base, history
+    # allure-pytest writes module#function and function[case]. A generated
+    # value (e.g. a UUID) can change on every run of the same case.
+    function, bracket, case = name.partition("[")
+    framework = _label(data.get("labels") or [], "framework")
+    if framework in (None, "pytest") and bracket and case.endswith("]") and base.endswith(f"#{function}"):
+        suffix = bracket + case
+        if any(isinstance(p, dict) and p.get("mode") in ("masked", "hidden") for p in parameters):
+            suffix = f"[{hashlib.sha256(suffix.encode()).hexdigest()[:16]}]"
+        return base + suffix, None
+    # Without a pytest case ID, distinguish equal names without exposing raw values.
     identity = json.dumps([name, sorted(params)], separators=(",", ":"))
     suffix = hashlib.sha256(identity.encode()).hexdigest()[:16]
-    return f"{base}[{suffix}]"
+    return f"{base}[{suffix}]", history
 
 
-def _to_result(data: dict[str, Any]) -> TestResult:
+def _to_result(data: dict[str, Any], name: str, test_id: str) -> TestResult:
     labels = data.get("labels") or []
-    name = data.get("name") or "unnamed test"
     start, stop = data.get("start"), data.get("stop")
     duration = (
         (stop - start) / 1000 if isinstance(start, int | float) and isinstance(stop, int | float) else 0.0
     )
     message = ((data.get("statusDetails") or {}).get("message") or "")[:300] or None
     return TestResult(
-        test_id=_case_id(data, name),
+        test_id=test_id,
         name=name,
         suite=_label(labels, "testClass") or _label(labels, "suite") or _label(labels, "package") or "",
         outcome=_STATUS.get(str(data.get("status", "")).lower(), Outcome.SKIPPED),
@@ -113,8 +122,9 @@ def parse_allure_results(
         order = float(start) if isinstance(start, int | float) else float("inf")
         if isinstance(start, int | float):
             earliest = start if earliest is None else min(earliest, start)
-        result = _to_result(data)
-        key = (result.test_id, data.get("historyId") or None)
+        name = data.get("name") or "unnamed test"
+        key = _case_key(data, name)
+        result = _to_result(data, name, key[0])
         executions[key].append((order, result))
 
     if not executions:

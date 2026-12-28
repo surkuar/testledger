@@ -182,11 +182,11 @@ def test_allure_retry_is_a_flake_not_a_regression(fixtures):
     assert acc.regressions_caught == 0
 
 
-def _allure_cases(folder, *cases):
+def _allure_cases(folder, *cases, commit_sha="abc"):
     for i, case in enumerate(cases):
         data = {"fullName": "tests.test_a#test_p", "name": "test_p", "status": "passed", "start": T0 + i}
         (folder / f"{i}-result.json").write_text(json.dumps(data | case), encoding="utf-8")
-    return parse_allure_results(folder, commit_sha="abc", started_at=NOW)
+    return parse_allure_results(folder, commit_sha=commit_sha, started_at=NOW)
 
 
 @pytest.mark.parametrize("histories", [("a", "b", "c"), ("h", "h", "h")])
@@ -201,6 +201,53 @@ def test_allure_parameters_separate_cases_even_with_the_same_display_name(tmp_pa
     ledger = build_ledger(runs, cfg, now=NOW)
     assert len(runs) == 1 and len(ledger.accounts) == 3
     assert all("private-" not in test_id for test_id in ledger.accounts)
+
+
+def test_allure_pytest_case_keeps_its_history_when_generated_values_change(tmp_path, cfg):
+    runs = []
+    for value in ("before", "after"):
+        folder = tmp_path / value
+        folder.mkdir()
+        runs += _allure_cases(
+            folder,
+            {"name": "test_p[uuid]", "historyId": value, "parameters": [{"name": "x", "value": value}]},
+            commit_sha=value,
+        )
+    ledger = build_ledger(runs, cfg, now=NOW)
+    assert set(ledger.accounts) == {"tests.test_a#test_p[uuid]"}
+    assert ledger.accounts["tests.test_a#test_p[uuid]"].executions == 2
+
+
+def test_allure_pytest_retry_with_a_new_parameter_value(tmp_path, cfg):
+    runs = _allure_cases(
+        tmp_path,
+        {
+            "name": "test_p[uuid]",
+            "historyId": "a",
+            "parameters": [{"name": "x", "value": "one"}],
+            "status": "failed",
+        },
+        {"name": "test_p[uuid]", "historyId": "b", "parameters": [{"name": "x", "value": "two"}]},
+    )
+    assert [run.attempt for run in runs] == [1, 2]
+    (account,) = build_ledger(runs, cfg, now=NOW).accounts.values()
+    assert account.rerun_passes == 1 and account.flake_rate == 1.0
+
+
+@pytest.mark.parametrize("mode", ["masked", "hidden"])
+def test_allure_protected_pytest_parameter_stays_out_of_ledger_id(tmp_path, mode):
+    case = {"name": "test_p[private]", "parameters": [{"name": "x", "value": "private", "mode": mode}]}
+    (run,) = _allure_cases(tmp_path, case)
+    assert "private" not in run.results[0].test_id
+
+
+def test_allure_other_framework_keeps_distinct_inputs_with_bracketed_titles(tmp_path):
+    title = {"name": "test_p[fast]", "labels": [{"name": "framework", "value": "testng"}]}
+    (run,) = _allure_cases(
+        tmp_path,
+        *(dict(title, parameters=[{"name": "x", "value": value}]) for value in ("a", "b")),
+    )
+    assert len({result.test_id for result in run.results}) == 2
 
 
 def test_allure_shared_history_does_not_invent_a_retry(tmp_path, cfg):
