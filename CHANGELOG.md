@@ -8,12 +8,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Real-world validation on pallets/click and psf/requests: how to repeat it, every run's results and the problems found (`docs/validation/`), and `examples/real_world/run_history.py`, which replays a project's recent commits as CI runs.
 
 ### Changed
+- **Behaviour change:** Existing custom layer rules in `testledger.yml` now match whole tokens. For example, `shop` no longer matches `shopfront`. This avoids false UI and service matches in `required` and `capital`. The default service rules cover plural directories and packages such as `integrationtests`, and `Test.` recognises pytest IDs such as `test_required_argument` (#77).
 - The README's GitHub Action example uses the Marketplace action, `surkuar/testledger-action` (#53).
 - The README installs from PyPI (`pip install testledger`), shows a PyPI badge and the dashboard screenshot.
 - New look for `dashboard.html` and `memo.html`, with a Light / Dark / Auto theme switch (Auto follows the OS setting; the choice is remembered in the browser). The dashboard adds a verdict mix bar whose chips filter the table, a test count, a sticky table header and keyboard-expandable rows. The memo prints in the light theme.
 
 ### Fixed
 - Allure uses the pytest case ID when available so generated values no longer split a case across runs. Other parameterised cases use the name and non-excluded inputs. Parameterised Allure tests get new IDs after upgrading, so their history starts again (#91).
+- `pr-comment` shows `n/a` for ROI when there is no carrying cost instead of `ROI None` (#85).
+- Local JUnit/Cucumber files are grouped into their CI run by run folder, commit, job and attempt, so a folder with one XML per test class (Surefire, Gradle) counts once instead of once per file: 10 commits with 48 files now report 10 runs, not 480. Matrix job subfolders stay separate runs, and files outside a run folder are unchanged (#89).
 - pytest JUnit reports (`xunit2`, the default) get a `file` for each test, taken from the module in its classname, so maintenance cost is no longer left unbooked (#65). Heuristic limits: the `.py` suffix is always appended and capitalised segments are taken as class names, so directories with dots (`tests/v1.2/`), capitalised modules (`tests/Foo.py`) and `--doctest-glob` text files map to a wrong path. A wrong path matches no churn, so it books nothing; it is not a crash. A case without a `classname` gets no file. Reports made with `-o junit_suite_name=…` are not detected. After upgrading, pytest users will see maintenance cost for the first time, so a test that looked free may now show a cost (for example $0 → $8,809.75 in one case).
 - `pr-comment` prints one line instead of an empty table when there are no write-offs (#73).
 - `pr-comment` shows cents for amounts under $100 and never prints `$-0` (#73).

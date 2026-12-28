@@ -159,7 +159,8 @@ def test_cli_end_to_end(tmp_path: Path, fixtures: Path):
     )
     assert res.exit_code == 0, res.output
     summary = json.loads((tmp_path / "out/summary.json").read_text(encoding="utf-8"))
-    assert summary["runs_analysed"] == 12 and summary["tests"] == 15
+    # 6 run folders; each holds the JUnit + Cucumber reports of one execution.
+    assert summary["runs_analysed"] == 6 and summary["tests"] == 15
     res = runner.invoke(app, ["pr-comment", str(tmp_path / "out")])
     assert res.exit_code == 0 and "TestLedger" in res.output
     res = runner.invoke(app, ["init", "--path", str(tmp_path / "new.yml")])
@@ -187,6 +188,28 @@ def test_pr_comment_without_writeoffs_has_no_empty_table(tmp_path: Path):
     assert res.exit_code == 0, res.output
     assert "| Test | Verdict" not in res.output
     assert "No tests to retire, quarantine, demote or fix" in res.output
+
+
+def test_pr_comment_prints_na_when_carrying_cost_is_zero(tmp_path: Path):
+    out = tmp_path / "out"
+    out.mkdir()
+    summary = {
+        "net_usd": 0.0,
+        "total_cost_usd": 0.0,
+        "portfolio_roi": None,
+        "regressions_caught": 0,
+        "window_days": 730,
+        "annualised_writeoff_savings_usd": 0.0,
+        "annualised_demote_savings_usd": 0.0,
+        "verdicts": {},
+        "ai_unverified_liabilities": 0,
+    }
+    (out / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (out / "writeoffs.json").write_text("[]", encoding="utf-8")
+    res = CliRunner().invoke(app, ["pr-comment", str(out)])
+    assert res.exit_code == 0, res.output
+    assert "**Net:** $0.00 on $0.00 carrying cost · ROI n/a · 0 regressions caught in 730 days" in res.output
+    assert "ROI None" not in res.output
 
 
 def test_pr_comment_money_shows_cents_under_100_and_never_negative_zero(tmp_path: Path):
