@@ -182,6 +182,58 @@ def test_allure_retry_is_a_flake_not_a_regression(fixtures):
     assert acc.regressions_caught == 0
 
 
+def _allure_cases(folder, *cases):
+    for i, case in enumerate(cases):
+        data = {"fullName": "tests.test_a#test_p", "name": "test_p", "status": "passed", "start": T0 + i}
+        (folder / f"{i}-result.json").write_text(json.dumps(data | case), encoding="utf-8")
+    return parse_allure_results(folder, commit_sha="abc", started_at=NOW)
+
+
+@pytest.mark.parametrize("histories", [("a", "b", "c"), ("h", "h", "h")])
+def test_allure_parameters_separate_cases_even_with_the_same_display_name(tmp_path, cfg, histories):
+    runs = _allure_cases(
+        tmp_path,
+        *(
+            {"historyId": history, "parameters": [{"name": "x", "value": f"private-{i}", "mode": "masked"}]}
+            for i, history in enumerate(histories)
+        ),
+    )
+    ledger = build_ledger(runs, cfg, now=NOW)
+    assert len(runs) == 1 and len(ledger.accounts) == 3
+    assert all("private-" not in test_id for test_id in ledger.accounts)
+
+
+def test_allure_shared_history_does_not_invent_a_retry(tmp_path, cfg):
+    # pytest can give two cases with the same parameter value different ids.
+    shared = {"historyId": "h", "parameters": [{"name": "x", "value": "1"}]}
+    runs = _allure_cases(
+        tmp_path,
+        dict(shared, name="test_p[first]", status="failed"),
+        dict(shared, name="test_p[second]"),
+        {"historyId": "h", "fullName": "T.a"},
+        {"historyId": "h", "fullName": "T.b"},
+    )
+    ledger = build_ledger(runs, cfg, now=NOW)
+    assert len(runs) == 1 and len(ledger.accounts) == 4
+    assert {"T.a", "T.b"} <= ledger.accounts.keys()
+    assert all(acc.flake_rate == 0 for acc in ledger.accounts.values())
+
+
+@pytest.mark.parametrize("history", ["h", None])
+def test_allure_parameter_order_and_excluded_values_do_not_split_a_retry(tmp_path, cfg, history):
+    x, y = {"name": "x", "value": "1"}, {"name": "y", "value": "2"}
+    stamp = {"name": "time", "excluded": True}
+    runs = _allure_cases(
+        tmp_path,
+        {"historyId": history, "status": "failed", "parameters": [x, y, dict(stamp, value="before")]},
+        {"historyId": history, "parameters": [y, x, dict(stamp, value="after")]},
+    )
+    ledger = build_ledger(runs, cfg, now=NOW)
+    assert [run.attempt for run in runs] == [1, 2]
+    (account,) = ledger.accounts.values()
+    assert account.rerun_passes == 1 and account.flake_rate == 1.0
+
+
 def test_allure_empty_and_invalid_folders(tmp_path):
     assert parse_allure_results(tmp_path) == []
     (tmp_path / "x-result.json").write_text("{not json", encoding="utf-8")

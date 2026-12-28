@@ -4,13 +4,15 @@ One folder is one run. Each test execution is a ``*-result.json`` file with
 ``fullName``, ``status``, ``start``/``stop`` (epoch milliseconds), ``labels`` and
 ``statusDetails``. Container files (``*-container.json``) and attachments are ignored.
 
-Allure records retries inside a run as several results sharing a ``historyId``.
+Retries share a test case and, when supplied, a ``historyId``. Different cases
+can share a history ID, even within one run.
 They are returned as extra ``TestRun`` objects with increasing ``attempt``, ordered
 by ``start``, so the ledger engine treats a fail→pass retry like a same-SHA rerun.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import defaultdict
 from datetime import UTC, datetime
@@ -45,6 +47,25 @@ def _ms_to_dt(ms: Any) -> datetime | None:
         return None
 
 
+def _case_id(data: dict[str, Any], name: str) -> str:
+    base = data.get("fullName") or name
+    parameters = data.get("parameters")
+    if not isinstance(parameters, list):
+        return base
+    params = [
+        (str(p["name"]), str(p["value"]))
+        for p in parameters
+        if isinstance(p, dict) and "name" in p and "value" in p and not p.get("excluded")
+    ]
+    if not params:
+        return base
+    # pytest can give identical parameter sets distinct case names. Keep both
+    # signals without copying raw (possibly masked) values into the ledger ID.
+    identity = json.dumps([name, sorted(params)], separators=(",", ":"))
+    suffix = hashlib.sha256(identity.encode()).hexdigest()[:16]
+    return f"{base}[{suffix}]"
+
+
 def _to_result(data: dict[str, Any]) -> TestResult:
     labels = data.get("labels") or []
     name = data.get("name") or "unnamed test"
@@ -54,7 +75,7 @@ def _to_result(data: dict[str, Any]) -> TestResult:
     )
     message = ((data.get("statusDetails") or {}).get("message") or "")[:300] or None
     return TestResult(
-        test_id=data.get("fullName") or name,
+        test_id=_case_id(data, name),
         name=name,
         suite=_label(labels, "testClass") or _label(labels, "suite") or _label(labels, "package") or "",
         outcome=_STATUS.get(str(data.get("status", "")).lower(), Outcome.SKIPPED),
@@ -79,7 +100,7 @@ def parse_allure_results(
     file if a result file is not valid JSON.
     """
     folder = Path(directory)
-    executions: dict[str, list[tuple[float, TestResult]]] = defaultdict(list)
+    executions: dict[tuple[str, str | None], list[tuple[float, TestResult]]] = defaultdict(list)
     earliest: float | None = None
     for f in sorted(folder.glob("*-result.json")):
         try:
@@ -93,7 +114,7 @@ def parse_allure_results(
         if isinstance(start, int | float):
             earliest = start if earliest is None else min(earliest, start)
         result = _to_result(data)
-        key = data.get("historyId") or result.test_id
+        key = (result.test_id, data.get("historyId") or None)
         executions[key].append((order, result))
 
     if not executions:
