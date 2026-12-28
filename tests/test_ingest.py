@@ -308,3 +308,26 @@ def test_overlapping_cucumber_globs_are_deduplicated(tmp_path: Path, fixtures: P
         }
     )
     assert len(_load_local_runs(cfg, tmp_path)) == 1
+
+
+def test_xml_files_of_one_run_folder_are_one_run(tmp_path: Path, fixtures: Path):
+    from testledger.cli import _load_local_runs
+
+    reports = tmp_path / "20260915-abc1234-attempt1" / "surefire-reports"
+    reports.mkdir(parents=True)
+    shutil.copy(fixtures / "junit/surefire.xml", reports / "TEST-Price.xml")
+    shutil.copy(fixtures / "junit/pytest_xunit2.xml", reports / "TEST-Sample.xml")
+    [run] = _load_local_runs(Config(), tmp_path)
+    assert run.commit_sha == "abc1234" and run.attempt == 1 and run.job == "surefire-reports"
+    assert len(run.results) == 14  # 12 Surefire cases + 2 pytest cases, one CI execution
+
+
+def test_junit_and_cucumber_reports_in_one_run_folder_are_one_run(tmp_path: Path, fixtures: Path):
+    from testledger.cli import _load_local_runs
+
+    run_folder = tmp_path / "20260915-abc1234-attempt1"
+    run_folder.mkdir()
+    shutil.copy(fixtures / "junit/surefire.xml", run_folder / "TEST-results.xml")
+    shutil.copy(fixtures / "cucumber/cucumber.json", run_folder / "cucumber.json")
+    [run] = _load_local_runs(Config(), tmp_path)
+    assert run.job is None and len(run.results) == 15

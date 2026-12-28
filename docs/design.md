@@ -267,7 +267,13 @@ flowchart TD
 
 ### 6.5 Layer classification
 
-Substring rules in `testledger.yml → layers` map a test id or path to `unit | service | ui`. Defaults recognise `unit`, `/test/`, `api`, `integration`, `contract`, `ui`, `e2e`, `selenium`, `playwright`, `cucumber`, `features/`. UI is checked first because UI paths often also contain "test".
+`testledger.yml → layers` checks the test id and file path separately, in order of priority **UI → service → unit**. The first matching layer wins. A test with no match is `unknown`.
+
+Rules match whole tokens, ignoring case. Punctuation, spaces, underscores and camel-case boundaries separate tokens. For example, `OrderApiTest` and `OrderAPITest` both match `api`, while `capital` does not. A rule with several tokens such as `web flow` matches the same sequence in `test_web_flow`. The default `Test.` rule matches the `test` token in `tests.test_basic.test_x`, so a pytest id such as `test_required_argument` is a unit test unless a higher-priority rule matches.
+
+The default service rules include `api`, `service`, `integration` and `contract`, each on its own and with the suffixes `s`, `test` and `tests`. This covers paths such as `src/services/user_test.py` and Java packages such as `com.acme.integrationtests`. Custom rules only match the forms you list. To match both `shop` and `shops`, list both.
+
+End a rule with `/` to match a literal directory path at any depth. For example, `features/` matches `src/features/cart.feature` and `/test/` matches `test/cart.py`. Both Windows and Unix path separators are recognised.
 
 ## 7. AI-generated test governance
 

@@ -159,7 +159,8 @@ def test_cli_end_to_end(tmp_path: Path, fixtures: Path):
     )
     assert res.exit_code == 0, res.output
     summary = json.loads((tmp_path / "out/summary.json").read_text(encoding="utf-8"))
-    assert summary["runs_analysed"] == 12 and summary["tests"] == 15
+    # 6 run folders; each holds the JUnit + Cucumber reports of one execution.
+    assert summary["runs_analysed"] == 6 and summary["tests"] == 15
     res = runner.invoke(app, ["pr-comment", str(tmp_path / "out")])
     assert res.exit_code == 0 and "TestLedger" in res.output
     res = runner.invoke(app, ["init", "--path", str(tmp_path / "new.yml")])

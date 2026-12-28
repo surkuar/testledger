@@ -92,6 +92,44 @@ def _job_from_path(p: Path) -> str | None:
     return None
 
 
+def _run_folder(p: Path) -> Path | None:
+    """The nearest folder named like a run: <YYYYMMDD>[THHMM]-<sha>-attempt<N>."""
+    for i in range(len(p.parts) - 2, -1, -1):
+        if RUN_META.search(p.parts[i]):
+            return Path(*p.parts[: i + 1])
+    return None
+
+
+def _local_run_key(p: Path, sha: str | None, attempt: int, job: str | None) -> tuple:
+    """What makes two local report files one execution: run folder, commit, job and attempt.
+
+    Files outside a run folder have no run to belong to, so each stays its own run.
+    """
+    folder = _run_folder(p)
+    if folder is None:
+        return ("file", str(p.resolve()))
+    return ("run", str(folder.resolve()), sha, attempt, job)
+
+
+def _merge_local_run(
+    runs: list[TestRun], by_key: dict[tuple, TestRun], run: TestRun, path: Path, sha: str | None, attempt: int
+) -> None:
+    """Add a parsed report, merging it into its run instead of counting every file as a run.
+
+    Surefire and Gradle write one XML file per test class; those files, and the
+    JUnit/Cucumber reports of one job, describe a single CI execution.
+    """
+    key = _local_run_key(path, sha, attempt, run.job)
+    first = by_key.get(key)
+    if first is None:
+        by_key[key] = run
+        runs.append(run)
+        return
+    first.results.extend(run.results)
+    first.started_at = min(first.started_at, run.started_at)
+    first.branch = first.branch or run.branch
+
+
 def _glob_unique(root: Path, patterns: list[str]) -> list[str]:
     """Matches for every pattern, each path once, in first-match order.
 
@@ -108,26 +146,31 @@ def _glob_unique(root: Path, patterns: list[str]) -> list[str]:
 
 def _load_local_runs(cfg: Config, root: Path) -> list[TestRun]:
     runs: list[TestRun] = []
+    by_key: dict[tuple, TestRun] = {}
     for f in _glob_unique(root, cfg.sources.junit_globs):
-        sha, attempt, ts = _meta_from_path(Path(f))
+        p = Path(f)
+        sha, attempt, ts = _meta_from_path(p)
         try:
             run = parse_junit_xml(
-                f, commit_sha=sha, attempt=attempt, started_at=ts, run_id=str(Path(f).parent.name)
+                f, commit_sha=sha, attempt=attempt, started_at=ts, run_id=str(p.parent.name)
             )
-            run.job = _job_from_path(Path(f))
-            runs.append(run)
+            run.job = _job_from_path(p)
         except Exception as exc:  # noqa: BLE001
             console.print(f"[yellow]skip {f}: {exc}[/yellow]")
+            continue
+        _merge_local_run(runs, by_key, run, p, sha, attempt)
     for f in _glob_unique(root, cfg.sources.cucumber_globs):
-        sha, attempt, ts = _meta_from_path(Path(f))
+        p = Path(f)
+        sha, attempt, ts = _meta_from_path(p)
         try:
             run = parse_cucumber_json(
-                f, commit_sha=sha, attempt=attempt, started_at=ts, run_id=str(Path(f).parent.name)
+                f, commit_sha=sha, attempt=attempt, started_at=ts, run_id=str(p.parent.name)
             )
-            run.job = _job_from_path(Path(f))
-            runs.append(run)
+            run.job = _job_from_path(p)
         except Exception as exc:  # noqa: BLE001
             console.print(f"[yellow]skip {f}: {exc}[/yellow]")
+            continue
+        _merge_local_run(runs, by_key, run, p, sha, attempt)
     for d in _glob_unique(root, cfg.sources.allure_globs):
         folder = Path(d)
         if not folder.is_dir():
