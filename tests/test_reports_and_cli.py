@@ -212,6 +212,30 @@ def test_pr_comment_money_shows_cents_under_100_and_never_negative_zero(tmp_path
     assert "**Net:** -$0.24 on $0.24 carrying cost" in res.output
 
 
+def test_pr_comment_shows_na_roi_without_carrying_cost(tmp_path: Path):
+    # Regression (#85): with no carrying cost, portfolio_roi is null and
+    # pr-comment printed "ROI None" where the memo shows "n/a".
+    out = tmp_path / "out"
+    out.mkdir()
+    summary = {
+        "net_usd": 0.0,
+        "total_cost_usd": 0.0,
+        "portfolio_roi": None,
+        "regressions_caught": 0,
+        "window_days": 730,
+        "annualised_writeoff_savings_usd": 0.0,
+        "annualised_demote_savings_usd": 0.0,
+        "verdicts": {},
+        "ai_unverified_liabilities": 0,
+    }
+    (out / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (out / "writeoffs.json").write_text("[]", encoding="utf-8")
+    res = CliRunner().invoke(app, ["pr-comment", str(out)])
+    assert res.exit_code == 0, res.output
+    assert "ROI n/a" in res.output
+    assert "ROI None" not in res.output
+
+
 def test_pr_comment_with_writeoffs_prints_table_header_and_rows(tmp_path: Path):
     # Maintainer ask (#69/#73): the normal path must still print the header and rows after the `if w:` branch.
     out = tmp_path / "out"

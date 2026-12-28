@@ -485,7 +485,7 @@ def pr_comment(
     w = json.loads((out / "writeoffs.json").read_text(encoding="utf-8"))[:max_rows]
     lines = [
         "### 📒 TestLedger — Test Estate Balance Sheet",
-        f"**Net:** {_money(s['net_usd'])} on {_money(s['total_cost_usd'])} carrying cost · ROI {s['portfolio_roi']} · {s['regressions_caught']} regressions caught in {s['window_days']} days",
+        f"**Net:** {_money(s['net_usd'])} on {_money(s['total_cost_usd'])} carrying cost · ROI {s['portfolio_roi'] if s.get('portfolio_roi') is not None else 'n/a'} · {s['regressions_caught']} regressions caught in {s['window_days']} days",
         f"Annualised savings available: **{_money(s['annualised_writeoff_savings_usd'] + s['annualised_demote_savings_usd'])}** "
         f"({s['verdicts'].get('retire', 0) + s['verdicts'].get('quarantine', 0)} retire/quarantine, {s['verdicts'].get('demote', 0)} demote)",
         "",
