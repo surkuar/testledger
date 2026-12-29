@@ -6,6 +6,9 @@ it, the pass/fail results of every run, what TestLedger reported, and the proble
 
 **Run date:** 25 December 2026 · **TestLedger:** 0.2.0, commit `8bf5b5a` · **Platform:** Linux, Python 3.13 and 3.12
 
+The same history was replayed on 28 December 2026 after several of the problems were fixed; see
+[Re-run after the fixes](#re-run-after-the-fixes). Everything else on this page describes the first run.
+
 ## Summary
 
 | | pallets/click | psf/requests |
@@ -25,6 +28,40 @@ it, the pass/fail results of every run, what TestLedger reported, and the proble
 The two projects cover different situations. click is an active project with a green suite, many
 parametrised tests, a two-job matrix and a large test rewrite in the window. requests had little code
 change in the window, but four tests fail on every run, so every commit was rerun.
+
+## Re-run after the fixes
+
+**Run date:** 28 December 2026 · **TestLedger:** commit `1fb7681` (unreleased) · **Platform:** Linux containers
+(`python:3.13` and `python:3.12`)
+
+The same commits of both projects were replayed, and every total matched the first run: 62,512 click
+executions with no failures, and 15,240 requests executions with the same 4 failures on every run.
+Both TestLedger commits then analysed these same reports, so the differences below come from the
+engine and the analysis date, not from the test runs.
+
+| | click `8bf5b5a` | click `1fb7681` | requests `8bf5b5a` | requests `1fb7681` |
+|---|---|---|---|---|
+| Tests | 2,835 | 2,835 | 635 | 635 |
+| Layers | 2,458 `unknown`, 359 `ui`, 12 `unit`, 6 `service` | 2,835 `unit` | 630 `unknown`, 4 `ui`, 1 `service` | 634 `unit`, 1 `service` |
+| Carrying cost | $0.00 | $8,719.75 | $0.31 | $0.31 |
+| Fix commits detected | 8 | 5 | 1 | 0 |
+| Verdicts | all `hold` | all `hold` | all `hold` | all `hold` |
+
+- click now books maintenance, because pytest tests get their `file` from the classname (#65). The
+  total is close to the $8,809.75 of the `xunit1` replay below.
+- The false `ui` and `service` matches in click are gone (#66). The one `service` test left in requests,
+  `test_cookie_persists_via_api`, has `api` as a whole word.
+- The docs-only commit in requests is no longer a fix (#74), and `pr-comment` shows `-$0.31`
+  where it showed `$-0` (#69).
+- click's fix count is 8 with the old engine, not the 10 of the first run. The 120-day window is
+  counted back from the analysis date, so commits from late August have dropped out of it.
+- Still the same: every test is `hold`. The costliest click test id is $13.12, under the $25 retire
+  floor (#42), and nothing points at the four always-failing requests tests (#38).
+
+To make the four requests tests fail as they did the first time, the containers were given no route
+to `10.255.255.1` (`ip route add unreachable 10.255.255.1/32`), and `less` was installed for click's
+pager test. The summaries are in [click](click/summary-rerun.json) and
+[requests](requests/summary-rerun.json).
 
 ## How to reproduce
 
@@ -152,16 +189,16 @@ nobody fixes, which is a useful case to have.
 
 | Issue | Problem | Project | Labels | Status |
 |---|---|---|---|---|
-| [#65](https://github.com/surkuar/testledger/issues/65) | pytest JUnit has no `file`, so no maintenance cost is booked ($0 vs $8,809.75) | click | bug, good first issue, help wanted | open |
-| [#66](https://github.com/surkuar/testledger/issues/66) | Layer rules match inside words (`ui` in required, `api` in capital) | click, requests | bug, help wanted | open |
+| [#65](https://github.com/surkuar/testledger/issues/65) | pytest JUnit has no `file`, so no maintenance cost is booked ($0 vs $8,809.75) | click | bug, good first issue, help wanted | fixed in #78 |
+| [#66](https://github.com/surkuar/testledger/issues/66) | Layer rules match inside words (`ui` in required, `api` in capital) | click, requests | bug, help wanted | fixed in #77 |
 | [#67](https://github.com/surkuar/testledger/issues/67) | Rounding each CI entry to 4 decimals drops ~70% of CI cost for fast tests | click | bug, good first issue, help wanted | open |
-| [#68](https://github.com/surkuar/testledger/issues/68) | Fix commits counted twice when they land through a merge commit | click | bug, good first issue, help wanted | fix in review (#70) |
+| [#68](https://github.com/surkuar/testledger/issues/68) | Fix commits counted twice when they land through a merge commit | click | bug, good first issue, help wanted | fixed in #70 |
 | [#69](https://github.com/surkuar/testledger/issues/69) | `pr-comment` prints an empty table; shows `$-0` | click, requests | bug, good first issue, help wanted | fixed in #73 |
-| [#74](https://github.com/surkuar/testledger/issues/74) | Docs-only commits count as product bug fixes | requests | bug, good first issue, help wanted | fix in review (#76) |
+| [#74](https://github.com/surkuar/testledger/issues/74) | Docs-only commits count as product bug fixes | requests | bug, good first issue, help wanted | fixed in #76 |
 | [#38](https://github.com/surkuar/testledger/issues/38) (existing) | Always-failing tests get no signal | requests | evidence added | open |
 | [#42](https://github.com/surkuar/testledger/issues/42) (existing) | Parametrised cases dilute cost below every threshold | click | evidence added | open |
 
-All new issues carry the `real-world-validation` label. Status is as of 25 December 2026; the numbers above come from the run on the commit shown at the top and have not been re-run.
+All new issues carry the `real-world-validation` label. Status is as of 28 December 2026.
 
 ## Not covered by this run
 

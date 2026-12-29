@@ -17,3 +17,6 @@ ci-reports/
 .DS_Store
 Thumbs.db
 /.idea/
+
+# Local field tests against third-party projects (clones, venvs, reports)
+/field-tests/
