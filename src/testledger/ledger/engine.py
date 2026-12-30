@@ -119,6 +119,25 @@ def _suffix_match(path: str, known: dict[str, str]) -> str | None:
     return None
 
 
+def _source_matches(runs: list[TestRun], tracked: dict[str, str]) -> dict[str, list[str]]:
+    """Index only the requested path suffixes, once across all runs and retries."""
+    matches: dict[str, list[str]] = {
+        _path_key(hint): [] for run in runs for result in run.results for hint in result.file_hints
+    }
+    if not matches:
+        return matches
+    for path, file in tracked.items():
+        if path in matches:
+            matches[path].append(file)
+        # A bare module can match at the root, never by basename in another directory.
+        suffix = path.partition("/")[2]
+        while "/" in suffix:
+            if suffix in matches:
+                matches[suffix].append(file)
+            suffix = suffix.partition("/")[2]
+    return matches
+
+
 def _report_file(
     path: str | None,
     tracked_keys: dict[str, str],
@@ -329,6 +348,7 @@ def build_ledger(
     now = now or datetime.now(tz=UTC)
     window_start = now - timedelta(days=cfg.window_days)
     runs = [r for r in runs if r.started_at >= window_start]
+    sources = _source_matches(runs, tracked_keys)
     rates, th = cfg.rates, cfg.thresholds
 
     accounts: dict[str, TestAccount] = {}
@@ -339,7 +359,12 @@ def build_ledger(
 
     for r in runs:
         for res in r.results:
-            file = _report_file(res.file, tracked_keys, churn_keys, repo_root)
+            path = res.file
+            if not path and res.file_hints:
+                candidates = {p for hint in res.file_hints for p in sources[_path_key(hint)]}
+                if len(candidates) == 1:
+                    path = candidates.pop()
+            file = _report_file(path, tracked_keys, churn_keys, repo_root)
             acc = accounts.get(res.test_id)
             if acc is None:
                 acc = TestAccount(

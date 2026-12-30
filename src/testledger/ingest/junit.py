@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
 
+from testledger.ingest.source import java_files, pytest_file
 from testledger.models import Outcome, TestResult, TestRun
 
 
@@ -42,14 +43,6 @@ def _nunit_file(classname: str) -> str | None:
     if not classname or classname == "UnknownClass":
         return None
     return classname.split("+")[0].replace(".", "/") + ".cs"
-
-
-def _pytest_file(classname: str) -> str | None:
-    """pytest's xunit2 reports drop the ``file`` attribute. Its classname is the dotted module path plus the class, e.g. ``tests.test_a.TestB``."""
-    parts = classname.split(".")
-    while parts and parts[-1][:1].isupper():  # pytest class names start with a capital letter
-        parts.pop()
-    return "/".join(parts) + ".py" if parts else None
 
 
 def parse_junit_xml(
@@ -133,13 +126,14 @@ def parse_junit_xml(
                 # pytest's testsuite is always named "pytest"; only a case with its own classname
                 # (not the suite-name fallback) can be mapped to a module path
                 if file is None and suite.get("name") == "pytest" and own_classname:
-                    file = _pytest_file(own_classname)
+                    file = pytest_file(own_classname)
                 results.append(
                     TestResult(
                         test_id=f"{classname}.{name}",
                         name=name,
                         suite=classname,
                         file=file,
+                        file_hints=java_files(own_classname) if own_classname and not file else (),
                         outcome=outcome,
                         duration_s=float(case.get("time") or 0.0),
                         message=msg,

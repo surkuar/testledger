@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from testledger.ingest.source import java_files, pytest_file
 from testledger.models import Outcome, TestResult, TestRun
 
 _STATUS = {
@@ -76,6 +77,22 @@ def _case_key(data: dict[str, Any], name: str) -> tuple[str, str | None]:
     return f"{base}[{suffix}]", history
 
 
+def _file_hints(full_name: str, labels: list[dict[str, Any]]) -> tuple[str, ...]:
+    """Use the report's original name before the retry and parameter suffixes are added."""
+    container, sep, _ = full_name.partition("#")
+    if not sep:
+        container = full_name.rpartition(".")[0]
+    framework = _label(labels, "framework")
+    hints = (
+        () if framework == "pytest" else java_files(container) + java_files(_label(labels, "testClass") or "")
+    )
+    if sep and framework in (None, "pytest") and all(part.isidentifier() for part in container.split(".")):
+        module = pytest_file(container)
+        if module:
+            hints += (module,)
+    return hints
+
+
 def _to_result(data: dict[str, Any], name: str, test_id: str) -> TestResult:
     labels = data.get("labels") or []
     start, stop = data.get("start"), data.get("stop")
@@ -87,6 +104,7 @@ def _to_result(data: dict[str, Any], name: str, test_id: str) -> TestResult:
         test_id=test_id,
         name=name,
         suite=_label(labels, "testClass") or _label(labels, "suite") or _label(labels, "package") or "",
+        file_hints=_file_hints(data.get("fullName") or "", labels),
         outcome=_STATUS.get(str(data.get("status", "")).lower(), Outcome.SKIPPED),
         duration_s=max(duration, 0.0),
         message=message,

@@ -41,6 +41,8 @@ class TestResult(BaseModel):
     name: str
     suite: str = ""
     file: str | None = Field(default=None, description="Source path when known (used for git churn)")
+    # Unverified suffixes from a report without a path. Never export guesses as source files.
+    file_hints: tuple[str, ...] = Field(default=(), exclude=True, repr=False)
     outcome: Outcome
     duration_s: float = 0.0
     message: str | None = None
