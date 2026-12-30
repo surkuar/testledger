@@ -175,7 +175,8 @@ thresholds:
 sources:
   junit_globs: ["**/surefire-reports/*.xml", "**/TEST-*.xml"]
   codeowners: auto                  # group the memo by team from CODEOWNERS; a path, or null to disable.
-                                    # Needs a `file` path in the reports; Maven Surefire writes none, so Java tests stay unowned.
+                                    # Needs a source file per test. Surefire and Allure reports without a `file` path are matched
+                                    # by class or module name; a test stays unowned unless exactly one tracked file matches.
   cucumber_globs: ["**/cucumber*.json"]
   git_repo: "."
   github: { repo: "acme/shop", workflow: "ci.yml", token_env: "GITHUB_TOKEN", max_runs: 200, artifact_name_contains: "test" }
