@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - New look for `dashboard.html` and `memo.html`, with a Light / Dark / Auto theme switch (Auto follows the OS setting; the choice is remembered in the browser). The dashboard adds a verdict mix bar whose chips filter the table, a test count, a sticky table header and keyboard-expandable rows. The memo prints in the light theme.
 
 ### Fixed
+- NUnit namespace-derived source paths are resolved against tracked `.cs` files, so layouts such as `src/NodaTime.Test/...` receive maintenance churn instead of matching nothing (#80).
 - Surefire and Allure tests without a file now get maintenance costs and owners when their class or module identifies a single tracked source file (#95).
 - Allure uses the pytest case ID when available so generated values no longer split a case across runs. Other parameterised cases use the name and non-excluded inputs. Parameterised Allure tests get new IDs after upgrading, so their history starts again. This includes every test in a named Playwright project, even without explicit test parameters, because the Allure reporter adds a `Project` parameter (#91).
 - `pr-comment` shows `n/a` for ROI when there is no carrying cost instead of `ROI None` (#85).
